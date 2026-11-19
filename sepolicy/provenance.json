@@ -979,7 +979,7 @@
       "source": "generic/private/property_contexts",
       "source_sha256": "be8f1623c027264299137373a9567c515a720ed03b2b2a67be031c6be95109b2",
       "path": "system-ext-private/property_contexts",
-      "sha256": "5e947200918ec63a341793d30f0d91b5bb6b729238d0a2ddaef2ff9cfcbbf17b"
+      "sha256": "0f779d0698b5e658c87a19c59cdd824573b0700f2847aea33f5d52ddbfcee22f"
     },
     {
       "project": "qualcomm-sepolicy",

@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The DiamaneOS Project
 
+# SD cards and USB drives are served from a protected VM (vendor/diamaneos
+# fsvm). Set before vendor/diamaneos/product.mk, which reads it.
+DIAMANEOS_FS_IN_VM := true
+
 # Android framework inheritance comes from the authenticated GrapheneOS tree.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_ramdisk.mk)

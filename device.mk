@@ -231,6 +231,9 @@ $(call inherit-product, device/fairphone/FP6/gnss/gnss.mk)
 # every build. BoardConfig.mk sets the hypervisor bootconfig to match. Release
 # signing makes pvmfw trust only the release AVB key (the virt APEX payload key).
 $(call inherit-product, packages/modules/Virtualization/apex/product_packages.mk)
+# The decode service: images other apps hand over are decoded in a protected
+# VM (packages/apps/DiamaneOSSanitizer).
+PRODUCT_PACKAGES += DiamaneOSSanitizer
 $(call inherit-product, device/fairphone/FP6/telephony/telephony.mk)
 
 $(call inherit-product, device/fairphone/FP6/camera/camera.mk)

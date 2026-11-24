@@ -1,3 +1,9 @@
 # The privacy switch driver's state (privacy_switch.te).
 genfscon sysfs /kernel/privacy_switch u:object_r:sysfs_privacy_switch:s0
 genfscon sysfs /kernel/privacy_switch/policy u:object_r:sysfs_privacy_switch_policy:s0
+# The counters of the memory pool for protected VMs (gunyah_vm_pool.te).
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/size_bytes u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/free_bytes u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/lost_bytes u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_pieces u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_pieces_max u:object_r:sysfs_gunyah_vm_pool_max:s0

@@ -130,6 +130,8 @@ TARGET_FS_CONFIG_GEN += $(DEVICE_PATH)/firmware/config.fs
 TARGET_FS_CONFIG_GEN += $(DEVICE_PATH)/camera/fpcamera/config.fs
 # Vendor user of the boot control HAL. boot/ueventd.rc gives it its nodes.
 TARGET_FS_CONFIG_GEN += hardware/qcom/bootctrl/aidl/config.fs
+# The filesystem VM's fsvmd services, one user each (vendor/diamaneos fsvm/config.fs and fsvmd.rc).
+TARGET_FS_CONFIG_GEN += vendor/diamaneos/fsvm/config.fs
 
 # Isolated source IMS data broker, its dedicated vendor UID and VINTF contract.
 include hardware/diamaneos/ims/ims-board.mk
@@ -198,6 +200,12 @@ BOARD_BOOTCONFIG += androidboot.hardware=qcom
 # First stage init loads its modules in parallel, in the order their
 # dependencies allow.
 BOARD_BOOTCONFIG += androidboot.load_modules_parallel=true
+
+# No loop device is ever partition-scanned. The vendor device tree passes
+# loop.max_part=7, so the kernel read a partition table from every file
+# attached to a loop device. Nothing on the FP6 needs loop partitions.
+# This comes later on the command line and wins.
+BOARD_KERNEL_CMDLINE += loop.max_part=0
 
 # Announce Gunyah to Android's virtualization framework, with the framework
 # itself (device.mk), in every build. The FP6 hypervisor runs protected VMs

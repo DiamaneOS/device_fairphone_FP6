@@ -43,12 +43,14 @@ neverallowxperm gunyah_vm_pool_client gunyah_vm_pool_device:chr_file ioctl ~{ 0x
 neverallow { domain -gunyah_vm_pool_client -gunyah_vm_pool_crosvm } gunyah_vm_pool_mem:anon_inode *;
 
 # The pool's counters (/sys/class/misc/gunyah_vm_pool/): the pool's room
-# (size_bytes, free_bytes, lost_bytes) and the pieces the hypervisor holds for
-# all VMs together (vm_pieces) and the most it may hold (vm_pieces_max). vold
-# reads them before it starts a VM, through the platform's read rule on
-# sysfs_type files, so the pool's own types need no rule of their own. Only
-# root changes vm_pieces_max, for tests: su on userdebug builds, a permissive
-# domain without rules. The platform also lets vendor_init and ueventd write
+# (size_bytes, free_bytes, reserved_bytes, lost_bytes, ordinary_lost_bytes), the
+# pieces the hypervisor holds for all VMs together (vm_pieces, with
+# vm_pieces_uncertain) and the most it may hold (vm_pieces_max), and the same
+# for stage-2 L3 tables (vm_l3_tables, vm_l3_uncertain, vm_l3_max). vold reads
+# them before it starts a VM, through the platform's read rule on sysfs_type
+# files, so the pool's own types need no rule of their own. Only root changes
+# the two maximums, for tests: su on userdebug builds, a permissive domain
+# without rules. The platform also lets vendor_init and ueventd write
 # all sysfs.
 type sysfs_gunyah_vm_pool, fs_type, sysfs_type;
 type sysfs_gunyah_vm_pool_max, fs_type, sysfs_type;

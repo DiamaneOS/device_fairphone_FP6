@@ -7,3 +7,9 @@ genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/free_bytes u:object_r:sysfs_
 genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/lost_bytes u:object_r:sysfs_gunyah_vm_pool:s0
 genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_pieces u:object_r:sysfs_gunyah_vm_pool:s0
 genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_pieces_max u:object_r:sysfs_gunyah_vm_pool_max:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/reserved_bytes u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/ordinary_lost_bytes u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_pieces_uncertain u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_l3_tables u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_l3_uncertain u:object_r:sysfs_gunyah_vm_pool:s0
+genfscon sysfs /devices/virtual/misc/gunyah_vm_pool/vm_l3_max u:object_r:sysfs_gunyah_vm_pool_max:s0

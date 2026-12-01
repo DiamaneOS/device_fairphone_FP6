@@ -80,6 +80,9 @@ sched_setaffinity: 1
 # Thread nice values (CamX worker threads, during capture). PRIO_PROCESS
 # only: no process-group or per-user changes.
 setpriority: arg0 == 0
+# camera.qcom.so of the 17.43.0 firmware reads its own nice value in
+# configure_streams before it raises it. PRIO_PROCESS only, read-only.
+getpriority: arg0 == 0
 # Read-only resource-limit query, made once during capture.
 getrlimit: 1
 

@@ -11,4 +11,7 @@
 # Each app gets its own domain. The DiamaneOS call-audio bridge is
 # selected by its default-application signer, package and privileged placement.
 user=_app seinfo=fp6_stock_platform isPrivApp=true name=org.codeaurora.ims domain=vendor_qtelephony type=app_data_file levelFrom=all
+# The IMS app of the 17.43.0 firmware runs in the com.qti.phone process
+# (shared user android.uid.qtiphone), and its process name selects the domain.
+user=_app seinfo=fp6_stock_platform isPrivApp=true name=com.qti.phone domain=vendor_qtelephony type=app_data_file levelFrom=all
 user=_app seinfo=diamaneos_callaudio isPrivApp=true name=de.diamaneos.callaudio domain=fp6_callaudio_app type=app_data_file levelFrom=all

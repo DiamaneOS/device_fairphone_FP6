@@ -1,5 +1,4 @@
 cfg80211.ko
-mac80211.ko
 qca_cld3_qca6750.ko
 icnss2.ko
 cnss_plat_ipc_qmi_svc.ko

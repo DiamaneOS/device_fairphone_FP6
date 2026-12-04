@@ -170,4 +170,8 @@
          previews, which halves UI and touch response and judders the preview.
          60 gives every camera app the range [60, 60]. -->
     <integer name="config_cameraPreviewMinRefreshRate">60</integer>
+
+    <!-- Keep QPR2 expanded window blur off on FP6, matching
+         ro.surface_flinger.supports_background_blur=0. -->
+    <bool name="config_enableBlurExpansion">false</bool>
 </resources>

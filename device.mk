@@ -135,6 +135,12 @@ PRODUCT_PACKAGES += \
     android.hardware.health-service.qti \
     android.hardware.health-service.qti_recovery
 
+# Standalone vendor modprobe (/vendor/bin/modprobe). Android 17 QPR2 split
+# modprobe out of toolbox_vendor into modprobe_vendor, which base_vendor.mk
+# normally adds. Without it the vendor.modprobe_* streams in init.qcom.rc
+# never start and init hangs in on fs.
+PRODUCT_PACKAGES += modprobe_vendor
+
 # The health service's uevent filter (libhealthloop). Without it the service
 # wakes for every kernel uevent instead of power-supply events only.
 # base_vendor.mk, which this product does not inherit, normally adds it.

@@ -207,6 +207,15 @@ BOARD_BOOTCONFIG += androidboot.load_modules_parallel=true
 # This comes later on the command line and wins.
 BOARD_KERNEL_CMDLINE += loop.max_part=0
 
+# The kernel refuses a protected VM's memory that would take all VMs past
+# these counts, before the hypervisor sees it, so vold can wait with a
+# notice instead. The hypervisor of firmware 17.48.0 (the code of 17.43.0)
+# held 9958 pieces and 1677 stage-2 L3 tables with 12 VMs running, then
+# refused the next VM. The kernel's defaults (10000 and 1800) were measured
+# on 16.115.0. Measure again with every new firmware.
+BOARD_KERNEL_CMDLINE += gunyah_rsc_mgr.vm_pieces_max=9500 \
+    gunyah_rsc_mgr.vm_l3_max=1600
+
 # Announce Gunyah to Android's virtualization framework, with the framework
 # itself (device.mk), in every build. The FP6 hypervisor runs protected VMs
 # only and refuses ordinary ones, so vm.supported stays 0.

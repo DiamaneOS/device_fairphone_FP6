@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The DiamaneOS Project
 
+#include <unistd.h>
+
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -32,6 +34,8 @@ struct FakeModule {
     int failSelect = 0;              // number of the call that fails
     int lostSelect = 0;              // number of the call that returns 0 without a switch
     std::set<uint32_t> stuck;        // ids that can't be removed
+    std::set<uint32_t> goneWithError;  // ids whose removal reports an error all the same
+    unsigned secondsLeft = 0;        // of the time limit, at the last removal
     int enumerations = 0;
     int failEnumerate = 0;           // number of the call that fails
 };
@@ -71,8 +75,11 @@ int fakeEnumerate(fingerprint_device_t*) {
 int fakeRemove(fingerprint_device_t*, uint32_t gid, uint32_t fid) {
     auto& m = *gModule;
     m.calls.push_back("remove " + std::to_string(gid) + " " + std::to_string(fid));
+    m.secondsLeft = alarm(0);
+    alarm(m.secondsLeft);
     fingerprint_msg_t msg = {};
-    if (gid != m.user || m.stuck.contains(fid)) {
+    if (m.goneWithError.contains(fid)) std::erase(m.prints[{m.user, m.path}], fid);
+    if (gid != m.user || m.stuck.contains(fid) || m.goneWithError.contains(fid)) {
         msg.type = FINGERPRINT_ERROR;
         msg.data.error = FINGERPRINT_ERROR_UNABLE_TO_REMOVE;
         EXPECT_TRUE(m.leftovers->onMessage(&msg));
@@ -173,6 +180,22 @@ TEST_F(LeftoverPrintsTest, RetriesFailedRemovalThreeTimes) {
     EXPECT_TRUE(start());
     EXPECT_EQ(mModule.calls, std::vector<std::string>{});
     expectOwnPrintsKept();
+}
+
+TEST_F(LeftoverPrintsTest, FinishesAfterErrorsForRemovedPrints) {
+    // The trusted app deletes the print, then fails to update its records.
+    mModule.goneWithError = {3, 4, 6};
+    EXPECT_TRUE(start());
+    EXPECT_EQ(marker(), "1");
+    EXPECT_TRUE(start());
+    EXPECT_EQ(marker(), "3");
+    expectOwnPrintsKept();
+}
+
+TEST_F(LeftoverPrintsTest, LimitsTheTimeOfTheWorkOnly) {
+    EXPECT_TRUE(start());
+    EXPECT_GT(mModule.secondsLeft, 0u);
+    EXPECT_EQ(alarm(0), 0u);
 }
 
 TEST_F(LeftoverPrintsTest, RemovesNothingIfOwnPrintsAreUnknown) {

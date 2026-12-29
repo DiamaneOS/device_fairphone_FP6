@@ -27,6 +27,9 @@ constexpr int32_t kUsers[] = {kMainUser, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}
 
 constexpr int kMaxAttempts = 3;
 
+// Far more than the work takes. The session waits for it.
+constexpr unsigned kTimeoutSec = 60;
+
 // The marker is one digit, overwritten in place: the attempts so far, or
 // kMaxAttempts once the work is done.
 bool storeAttempts(int fd, int attempts) {
@@ -61,7 +64,10 @@ bool LeftoverPrints::removeOnce(const std::string& marker) {
         mRunning = true;
     }
     bool selected = true;
+    // A module call that never returns ends the process, which init restarts.
+    alarm(kTimeoutSec);
     const bool done = removeAll(&selected);
+    alarm(0);
     {
         std::lock_guard lock(mMutex);
         mRunning = false;

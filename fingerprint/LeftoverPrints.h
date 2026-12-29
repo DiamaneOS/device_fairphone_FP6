@@ -27,7 +27,7 @@ class LeftoverPrints {
     explicit LeftoverPrints(fingerprint_device_t* device) : mDevice(device) {}
 
     // Does the work once per install, for all users. The marker file counts the
-    // attempts, one per process, so a failing or crashing module is left alone
+    // attempts, one per process, so a failing or hanging module is left alone
     // after a few.
     // The caller holds moduleMutex() and passes module messages to onMessage().
     // Returns false if the main user's prints are not selected afterwards. The

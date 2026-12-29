@@ -70,7 +70,7 @@ struct FakeModule {
     std::shared_ptr<Session> session;
     int result = 0;                 // value returned by the next call
     int syncError = 0;              // FINGERPRINT_ERROR sent before returning, if non-zero
-    std::vector<uint32_t> removeFids;  // FINGERPRINT_TEMPLATE_REMOVED sent by remove()
+    uint32_t stuckFid = 0;          // remove() reports an error for this print
     bool cancelReportsCanceled = false;  // cancel() sends CANCELED before returning, as the module does
     int cancels = 0;
     std::atomic<int> authenticates = 0;
@@ -147,6 +147,10 @@ int fakeCancel(fingerprint_device_t*) {
 }
 int fakeRemove(fingerprint_device_t*, uint32_t gid, uint32_t fid) {
     record("remove");
+    if (fid == gModule->stuckFid) {
+        sendError(FINGERPRINT_ERROR_UNABLE_TO_REMOVE);
+        return finish();
+    }
     fingerprint_msg_t msg = {};
     msg.type = FINGERPRINT_TEMPLATE_REMOVED;
     msg.data.removed.finger = {.gid = gid, .fid = fid};
@@ -288,6 +292,13 @@ TEST_F(SessionTest, CancellationAfterCompletionIsIgnored) {
 TEST_F(SessionTest, RemovalReportsRemovedIdsOnce) {
     mSession->removeEnrollments({3, 4});
     EXPECT_EQ(mCb->events, (Events{"removed 2"}));
+}
+
+TEST_F(SessionTest, FailedRemovalEndsWithTheRemovedIds) {
+    mModule.stuckFid = 3;
+    mSession->removeEnrollments({3});
+    mSession->removeEnrollments({3, 4});
+    EXPECT_EQ(mCb->events, (Events{"removed 0", "removed 1"}));
 }
 
 TEST_F(SessionTest, RemovalNeverAsksTheModuleToRemoveAll) {

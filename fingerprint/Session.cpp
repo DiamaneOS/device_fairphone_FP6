@@ -282,6 +282,9 @@ void Session::onMessage(const fingerprint_msg_t* msg) {
                 LOG(WARNING) << "module error " << msg->data.error << " outside an operation dropped";
                 break;
             }
+            // Android ends a removal only with the list of removed prints,
+            // which removeEnrollments() sends. An error would leave it waiting.
+            if (mOpKind == OpKind::kRemove) break;
             Error error = toAidlError(msg->data.error, &vendorCode);
             mCb->onError(error, vendorCode);
             endOperationLocked();

@@ -39,7 +39,10 @@ cc_defaults {
 cc_library_static {
     name: "fp6_fingerprint_session",
     defaults: ["fp6_fingerprint_defaults"],
-    srcs: ["Session.cpp"],
+    srcs: [
+        "LeftoverPrints.cpp",
+        "Session.cpp",
+    ],
     export_include_dirs: ["."],
 }
 
@@ -72,11 +75,15 @@ cc_binary {
 }
 
 // Session behaviour against a fake module: one terminal result per
-// operation, fallback errors, stale cancellation, closed sessions.
+// operation, fallback errors, stale cancellation, closed sessions. And the
+// one-time removal of an earlier OS's prints.
 cc_test {
     name: "fp6_fingerprint_session_test",
     defaults: ["fp6_fingerprint_defaults"],
-    srcs: ["tests/SessionTest.cpp"],
+    srcs: [
+        "tests/LeftoverPrintsTest.cpp",
+        "tests/SessionTest.cpp",
+    ],
     static_libs: ["fp6_fingerprint_session"],
     test_suites: ["device-tests"],
 }

@@ -11,7 +11,6 @@
 #include <sys/stat.h>
 
 #include <android-base/logging.h>
-#include <android-base/stringprintf.h>
 
 #include "Session.h"
 
@@ -61,7 +60,7 @@ std::shared_ptr<Fingerprint> Fingerprint::create() {
     return hal;
 }
 
-Fingerprint::Fingerprint(fingerprint_device_t* device) : mDevice(device) {}
+Fingerprint::Fingerprint(fingerprint_device_t* device) : mDevice(device), mLeftovers(device) {}
 
 ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
     SensorProps props;
@@ -98,13 +97,16 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t sensorId, int32_t userId,
         LOG(ERROR) << "can't watch the session's client: " << status;
         return ndk::ScopedAStatus::fromStatus(status);
     }
-    // Templates live in the user's device-encrypted vendor storage.
-    const std::string path = ::android::base::StringPrintf("/data/vendor_de/%d/fpdata", userId);
+    const std::string path = fp6::printGroup(userId);
     if (mkdir(path.c_str(), 0700) != 0 && errno != EEXIST) {
         PLOG(ERROR) << "can't create " << path;
     }
     {
         std::lock_guard moduleLock(moduleMutex());
+        if (userId == 0) {  // the first session after a start
+            CHECK(mLeftovers.removeOnce(path + "/leftover_prints"))
+                    << "the main user's prints are not selected, restarting";
+        }
         if (int err = mDevice->set_active_group(mDevice, userId, path.c_str()); err != 0) {
             LOG(ERROR) << "set_active_group(" << userId << "): " << err;
             return ndk::ScopedAStatus::fromServiceSpecificError(err);
@@ -124,6 +126,7 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t sensorId, int32_t userId,
 
 void Fingerprint::notify(const fingerprint_msg_t* msg) {
     if (sInstance == nullptr || msg == nullptr) return;
+    if (sInstance->mLeftovers.onMessage(msg)) return;
     std::shared_ptr<Session> session;
     {
         std::lock_guard lock(sInstance->mSessionMutex);

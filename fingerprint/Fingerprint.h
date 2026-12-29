@@ -9,6 +9,7 @@
 
 #include <aidl/android/hardware/biometrics/fingerprint/BnFingerprint.h>
 
+#include "LeftoverPrints.h"
 #include "LegacyHal.h"
 
 namespace aidl::android::hardware::biometrics::fingerprint {
@@ -30,6 +31,7 @@ class Fingerprint : public BnFingerprint {
     static void notify(const fingerprint_msg_t* msg);
 
     fingerprint_device_t* mDevice;
+    fp6::LeftoverPrints mLeftovers;
     std::mutex mSessionMutex;
     std::shared_ptr<Session> mSession;
 };

@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# Checks whether KeyMint has the device's names, or stores them, when Settings
+# asks (rkpnames/main.cpp).
+
+on post-fs-data
+    mkdir /data/vendor/rkpnames 0700 vendor_rkpnames vendor_rkpnames
+
+# Settings sets a new number for each request and never clears them. They are
+# not kept over a restart, so nothing here runs at boot. The property must stay
+# the only condition: another one that becomes true later would start a request
+# that nobody waits for any more.
+on property:diamaneos.rkpnames.check=*
+    start vendor.rkpnames_check
+
+on property:diamaneos.rkpnames.store=*
+    start vendor.rkpnames_store
+
+# Own user without capabilities. The drmrpc group is what lets it open the TEE
+# node (boot/ueventd.rc). A start while the service still runs does nothing.
+# Only the check has a time limit: nothing should end the other one while
+# KeyMint writes.
+service vendor.rkpnames_check /vendor/bin/rkpnames check ${diamaneos.rkpnames.check} ${ro.boot.verifiedbootstate:-none} ${ro.vendor.diamaneos.firmware_release:-none} ${sys.boot_completed:-0}
+    user vendor_rkpnames
+    group vendor_rkpnames drmrpc
+    capabilities
+    timeout_period 60
+    oneshot
+    disabled
+
+service vendor.rkpnames_store /vendor/bin/rkpnames store ${diamaneos.rkpnames.store} ${ro.boot.verifiedbootstate:-none} ${ro.vendor.diamaneos.firmware_release:-none} ${sys.boot_completed:-0}
+    user vendor_rkpnames
+    group vendor_rkpnames drmrpc
+    capabilities
+    oneshot
+    disabled

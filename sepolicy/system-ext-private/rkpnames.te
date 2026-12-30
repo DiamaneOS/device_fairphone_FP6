@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# Requests to the vendor service rkpnames (system-ext-public/rkpnames.te). Only
+# Settings (system_app) makes them, after the user has confirmed: a domain that
+# could set diamaneos.rkpnames.store would start the write by itself.
+set_prop(system_app, diamaneos_rkpnames_request_prop)
+
+neverallow {
+  domain
+  -init
+  -system_app
+} diamaneos_rkpnames_request_prop:property_service set;
+
+# Starting, stopping or changing it by name. The platform lets some domains do
+# that with every service whose name has no label of its own. Only init may.
+system_internal_prop(ctl_rkpnames_prop)
+
+neverallow { domain -init } ctl_rkpnames_prop:property_service set;

@@ -9,8 +9,6 @@
   only is shown disabled and Never is the default (no secure decoders).
 - `config_hardware_video_decoding_selected_apps`: on, so Selected apps is
   offered, with its app list (device `media/media.mk`).
-- `config_remote_key_provisioning_choice`: off, so Network & internet shows no
-  remote key provisioning choice (the secure world refuses it while yellow).
 - `config_color_mode_options_values`: pairs Settings' colour-mode names with
   the panel's modes (0 natural, 256 boosted, 257 adaptive).
   - Keep its length and order equal to Settings' own names list. A length

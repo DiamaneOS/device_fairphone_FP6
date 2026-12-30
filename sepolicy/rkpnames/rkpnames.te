@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+
+# rkpnames (rkpnames/) says whether KeyMint has the device's names, or stores
+# them, when Settings asks. It runs as its own user without capabilities
+# (rkpnames.rc). It gets exactly: its record, the battery level, the free space
+# on persist, the property for its answer, and the TEE node with two commands
+# (fp6/tee_node.te). Its configuration in /vendor/etc is vendor_configs_file,
+# which every domain may read.
+type vendor_rkpnames, domain;
+type vendor_rkpnames_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_rkpnames)
+
+# The firmware releases on which a write was tried, and the last result. A new
+# file replaces the old one by rename.
+type vendor_rkpnames_data_file, file_type, data_file_type;
+allow vendor_rkpnames vendor_rkpnames_data_file:dir { add_name open read remove_name search write };
+allow vendor_rkpnames vendor_rkpnames_data_file:file { create open read rename unlink write };
+
+# The battery level, for the lowest one at which it writes.
+allow vendor_rkpnames vendor_sysfs_battery_supply:dir search;
+allow vendor_rkpnames vendor_sysfs_battery_supply:file { open read };
+
+# The way to /mnt/vendor/persist, for the free space at which it writes. Every
+# domain may ask a filesystem for that. Nothing on persist can be opened.
+allow vendor_rkpnames mnt_vendor_file:dir search;
+
+# vendor.diamaneos.rkpnames.result: its answer, which only Settings reads.
+vendor_restricted_prop(vendor_diamaneos_rkpnames_result_prop)
+set_prop(vendor_rkpnames, vendor_diamaneos_rkpnames_result_prop)
+get_prop(system_app, vendor_diamaneos_rkpnames_result_prop)
+
+# init loads rkpnames.rc with vendor_init's permissions and refuses a trigger on
+# a property that vendor_init cannot read.
+get_prop(vendor_init, diamaneos_rkpnames_request_prop)
+
+# --- least privilege, enforced by neverallow ---
+neverallow vendor_rkpnames self:global_capability_class_set *;
+neverallow vendor_rkpnames self:global_capability2_class_set *;
+neverallow vendor_rkpnames dev_type:blk_file { open read write append ioctl };
+# Two types on persist lack the attribute.
+neverallow vendor_rkpnames { vendor_persist_type persist_camera_file vendor_persist_display_file }:file_class_set *;
+neverallow vendor_rkpnames { vendor_persist_type persist_camera_file vendor_persist_display_file -mnt_vendor_file }:dir *;
+neverallow vendor_rkpnames mnt_vendor_file:dir ~search;
+neverallow vendor_rkpnames self:{ tcp_socket udp_socket rawip_socket icmp_socket sctp_socket packet_socket
+  netlink_route_socket qipcrtr_socket vsock_socket } create;
+neverallow vendor_rkpnames { property_type -vendor_diamaneos_rkpnames_result_prop }:property_service set;
+# In recovery the platform lets vendor_init set every vendor property. This service isn't there.
+neverallow { domain -init -vendor_rkpnames recovery_only(`-vendor_init') } vendor_diamaneos_rkpnames_result_prop:property_service set;
+# The platform lets every such domain run the system's shell and toolbox and
+# call system_server, and su in builds that have it. Nothing beyond that.
+neverallow vendor_rkpnames { file_type fs_type -shell_exec -toolbox_exec }:file execute_no_trans;
+neverallow vendor_rkpnames { domain -system_server userdebug_or_eng(`-su') }:binder { call transfer };
+neverallow vendor_rkpnames system_server:binder transfer;
+# Only init starts it, and only from its own program: whoever is in this domain
+# reaches the TEE node.
+neverallow { domain -init } vendor_rkpnames:process transition;
+neverallow * vendor_rkpnames:process dyntransition;
+neverallow vendor_rkpnames { file_type fs_type -vendor_rkpnames_exec }:file entrypoint;
+# The record is its own: another vendor writer could allow a second write.
+neverallow { domain -coredomain -vendor_init -vendor_rkpnames } vendor_rkpnames_data_file:file { create write append rename unlink link setattr relabelto };
+neverallow { domain -coredomain -vendor_init -vendor_rkpnames } vendor_rkpnames_data_file:dir { add_name remove_name rename reparent rmdir write };

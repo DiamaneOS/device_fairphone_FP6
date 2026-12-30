@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# rkpnames (rkpnames/) and its record.
+/(vendor|system/vendor)/bin/rkpnames    u:object_r:vendor_rkpnames_exec:s0
+/data/vendor/rkpnames(/.*)?             u:object_r:vendor_rkpnames_data_file:s0

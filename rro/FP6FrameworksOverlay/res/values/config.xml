@@ -152,6 +152,11 @@
          boot, so nothing reads it. -->
     <bool name="config_enableCredentialFactoryResetProtection">false</bool>
 
+    <!-- KeyMint has the device's names only in a green boot. In any other it
+         needs them stored first (rkpnames/), so attestation key provisioning
+         is off until the user turns it on. -->
+    <bool name="config_remoteKeyProvisioningNeedsNames">true</bool>
+
     <!-- A SIM can be added or removed while the phone runs, as the factory
          FrameworksResCommon_Sys overlay says. Android's default is false: it
          then asks for a restart at every SIM change, with one more prompt on

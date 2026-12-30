@@ -183,10 +183,13 @@ of the same name (`provenance.json`).
   - The platform grants `tee_device` to its reference DRM, CAS, Keymaster,
     KeyMint, Gatekeeper, AuthGraph, Secretkeeper and hwcrypto HAL domains.
     With no node under that label, those grants reach nothing.
-- Only `qseecomd`, KeyMint, Gatekeeper and the fingerprint HAL may open,
-  read, write or send commands to the node. A neverallow keeps every other
-  domain off it (`tee_node.te`).
-- The four may send two commands: invoke (`0x9801`) and create a callback
+- Only `qseecomd`, KeyMint, Gatekeeper, the fingerprint HAL and rkpnames may
+  open, read, write or send commands to the node. A neverallow keeps every
+  other domain off it (`tee_node.te`).
+  - SELinux does not limit which trusted application a user of the node talks
+    to. rkpnames is a fixed program that opens KeyMint only and knows three
+    commands (`rkpnames/KeyMintApp.h`).
+- The five may send two commands: invoke (`0x9801`) and create a callback
   server (`0x9803`).
   - The limit covers the opened node. SELinux does not check commands on
     the object and server descriptors the driver hands out.

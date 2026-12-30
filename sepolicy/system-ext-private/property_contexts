@@ -136,6 +136,20 @@ persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_
 # The selected apps, one property per app UID. system_server sets "1" or "0".
 diamaneos.hw_video_decode.uid.             u:object_r:diamaneos_hw_video_decode_app_prop:s0 prefix enum 0 1
 
+# Requests of Settings to rkpnames, each with a new number (rkpnames.te).
+diamaneos.rkpnames.check                   u:object_r:diamaneos_rkpnames_request_prop:s0 exact uint
+diamaneos.rkpnames.store                   u:object_r:diamaneos_rkpnames_request_prop:s0 exact uint
+# Its two services by name, in every form init takes. For start, stop and
+# restart it looks at the first form as well.
+ctl.vendor.rkpnames_                       u:object_r:ctl_rkpnames_prop:s0
+ctl.start$vendor.rkpnames_                 u:object_r:ctl_rkpnames_prop:s0
+ctl.stop$vendor.rkpnames_                  u:object_r:ctl_rkpnames_prop:s0
+ctl.restart$vendor.rkpnames_               u:object_r:ctl_rkpnames_prop:s0
+ctl.oneshot_on$vendor.rkpnames_            u:object_r:ctl_rkpnames_prop:s0
+ctl.oneshot_off$vendor.rkpnames_           u:object_r:ctl_rkpnames_prop:s0
+ctl.sigstop_on$vendor.rkpnames_            u:object_r:ctl_rkpnames_prop:s0
+ctl.sigstop_off$vendor.rkpnames_           u:object_r:ctl_rkpnames_prop:s0
+
 # Read by the AOSP USB audio HAL (alsa_utils) through hal_audio's read of this
 # type. Not set on this device, so the 5 ms default applies.
 ro.audio.usb.period_us                     u:object_r:audio_config_prop:s0 exact int

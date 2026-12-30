@@ -332,6 +332,11 @@ PRODUCT_PACKAGES += timekeepd
 # table the vendor tree installs (/vendor/etc/diamaneos/firmware-releases.txt).
 PRODUCT_PACKAGES += fwrelease
 
+# KeyMint's certificate requests carry the PRODUCT_*_FOR_ATTESTATION names. In a
+# boot with DiamaneOS's key KeyMint has none, and rkpnames (rkpnames/) stores
+# them there once.
+PRODUCT_PACKAGES += rkpnames
+
 # The factory's KeyMint and Widevine storage on persist is mounted read-only
 # (boot/init.qcom.rc). tee_storage_release (teestorage/) freezes persist at the
 # end of a shutdown and removes those mounts, so that it is unmounted cleanly.

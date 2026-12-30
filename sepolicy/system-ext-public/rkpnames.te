@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# diamaneos.rkpnames.check and diamaneos.rkpnames.store: a request of Settings
+# to the vendor service rkpnames, with a new number for each one (Settings >
+# Network & internet > Attestation key provisioning). Public and system
+# restricted because the vendor rkpnames/rkpnames.rc triggers on them, and init
+# accepts a vendor trigger only on a property vendor_init can read. Rules:
+# system-ext-private/rkpnames.te.
+system_restricted_prop(diamaneos_rkpnames_request_prop)

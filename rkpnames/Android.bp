@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The DiamaneOS Project
+
+package {
+    default_applicable_licenses: ["fp6_device_license"],
+}
+
+// rkpnames: stores the device's names in KeyMint once, so that remote key
+// provisioning works in a boot that is not green (see main.cpp).
+
+cc_defaults {
+    name: "rkpnames_defaults",
+    srcs: [
+        "KeyMintApp.cpp",
+        "RkpNames.cpp",
+    ],
+    sanitize: {
+        integer_overflow: true,
+        misc_undefined: ["bounds"],
+    },
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}
+
+cc_binary {
+    name: "rkpnames",
+    defaults: ["rkpnames_defaults"],
+    vendor: true,
+    init_rc: ["rkpnames.rc"],
+    // CFI is device only, so it is not in the defaults the host test shares.
+    sanitize: {
+        cfi: true,
+    },
+    srcs: ["main.cpp"],
+    shared_libs: ["liblog"],
+    required: ["rkp-names.conf"],
+}
+
+prebuilt_etc {
+    name: "rkp-names.conf",
+    src: "rkp-names.conf",
+    vendor: true,
+    sub_dir: "diamaneos",
+}
+
+// Every condition for the write, the three messages, the record and the
+// configuration, against a KeyMint of the test's own.
+cc_test_host {
+    name: "rkpnames_test",
+    defaults: ["rkpnames_defaults"],
+    srcs: ["tests/RkpNamesTest.cpp"],
+    shared_libs: ["libbase"],
+    data: ["rkp-names.conf"],
+}

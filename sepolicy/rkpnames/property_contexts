@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# The answer of rkpnames: the number of the request and one word (rkpnames.te).
+vendor.diamaneos.rkpnames.result u:object_r:vendor_diamaneos_rkpnames_result_prop:s0 exact string

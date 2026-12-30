@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The DiamaneOS Project
+
+package {
+    default_applicable_licenses: ["fp6_device_license"],
+}
+
+// fpclean: deletes fingerprint files that an earlier system left on persist
+// (main.cpp).
+
+cc_defaults {
+    name: "fpclean_defaults",
+    srcs: ["PrintFiles.cpp"],
+    shared_libs: [
+        "libbase",
+        "liblog",
+    ],
+    sanitize: {
+        integer_overflow: true,
+        misc_undefined: ["bounds"],
+    },
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}
+
+cc_binary {
+    name: "fpclean",
+    defaults: ["fpclean_defaults"],
+    vendor: true,
+    init_rc: ["fpclean.rc"],
+    // CFI is device only, so it is not in the defaults the host test shares.
+    sanitize: {
+        cfi: true,
+    },
+    srcs: ["main.cpp"],
+}
+
+// What it deletes and what it leaves, in folders of the test's own.
+cc_test_host {
+    name: "fpclean_test",
+    defaults: ["fpclean_defaults"],
+    srcs: ["tests/PrintFilesTest.cpp"],
+}

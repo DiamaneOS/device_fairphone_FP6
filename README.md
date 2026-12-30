@@ -26,7 +26,7 @@ GrapheneOS workspace. Shared DiamaneOS configuration is in `vendor/diamaneos`.
 | `bluetooth/` | HCI service with its seccomp filter |
 | `camera/`, `media/` | stock CamX camera, hardware video encoders, hardware decoders as the user chooses (off by default), DRM HALs |
 | `modem/`, `telephony/`, `gnss/`, `nfc/`, `wifi/` | radios and their configuration ([telephony/IMS.md](telephony/IMS.md), [wifi/README.md](wifi/README.md)) |
-| `fingerprint/` | fingerprint HAL over the stock module |
+| `fingerprint/` | fingerprint HAL over the stock module, `fpclean`: deletes fingerprints an earlier system left behind |
 | `timekeep/` | `timekeepd`: keeps the clock across reboots |
 | `firmware/` | `fwrelease`: finds the installed Fairphone firmware release for Settings |
 | `compat/` | compatibility libraries for stock vendor files |

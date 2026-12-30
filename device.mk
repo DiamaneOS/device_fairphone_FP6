@@ -289,6 +289,8 @@ PRODUCT_PACKAGES += fp6_displayconfig_port130
 # ro.hardware.fingerprint=fp6 and the hw/fingerprint.fp6.so link.
 PRODUCT_VENDOR_PROPERTIES += ro.hardware.fingerprint=fp6
 PRODUCT_PACKAGES += android.hardware.biometrics.fingerprint-service.fp6
+# Deletes fingerprint files that an earlier system left on persist.
+PRODUCT_PACKAGES += fpclean
 # The stock FocalTech module and trusted app are debug builds that log
 # auth-token fields, the token HMAC and trusted-app traces at debug level. Keep
 # every FocalTech tag at info. (The module's own switch is only read from a

@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+
+# fpclean (fingerprint/fpclean/) deletes fingerprint files that an earlier
+# system left on persist, before the fingerprint service starts. It gets
+# exactly: listing and deleting files in the trusted apps' storage, never
+# opening one, and seeing whether /data/vendor/tzstorage exists. Every domain
+# may look into /data/vendor. The label covers every trusted app's folder. The
+# program only names the fingerprint app's two.
+type vendor_fpclean, domain;
+type vendor_fpclean_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_fpclean)
+
+allow vendor_fpclean mnt_vendor_file:dir search;
+allow vendor_fpclean vendor_persist_data_file:dir { getattr open read remove_name search write };
+allow vendor_fpclean vendor_persist_data_file:file { getattr unlink };
+allow vendor_fpclean vendor_data_tzstorage_file:dir getattr;
+
+# --- least privilege, enforced by neverallow ---
+neverallow vendor_fpclean self:global_capability_class_set *;
+neverallow vendor_fpclean self:global_capability2_class_set *;
+neverallow vendor_fpclean dev_type:blk_file { open read write append ioctl };
+neverallow vendor_fpclean vendor_persist_data_file:file ~{ getattr unlink };
+neverallow vendor_fpclean vendor_persist_data_file:{ devfile_class_set lnk_file sock_file fifo_file } *;
+neverallow vendor_fpclean vendor_persist_data_file:dir { add_name create rename reparent rmdir setattr };
+# Two types on persist lack the attribute.
+neverallow vendor_fpclean { vendor_persist_type persist_camera_file vendor_persist_display_file -vendor_persist_data_file }:file_class_set *;
+neverallow vendor_fpclean { vendor_persist_type persist_camera_file vendor_persist_display_file -vendor_persist_data_file -mnt_vendor_file }:dir *;
+neverallow vendor_fpclean mnt_vendor_file:dir ~search;
+neverallow vendor_fpclean self:{ tcp_socket udp_socket rawip_socket icmp_socket sctp_socket packet_socket
+  netlink_route_socket qipcrtr_socket vsock_socket } create;
+neverallow vendor_fpclean property_type:property_service set;
+# Only init starts it, and only from its own program.
+neverallow { domain -init } vendor_fpclean:process transition;
+neverallow * vendor_fpclean:process dyntransition;
+neverallow vendor_fpclean { file_type fs_type -vendor_fpclean_exec }:file entrypoint;

@@ -204,6 +204,10 @@ on late-fs
     mount_all --late
 
 on post-fs-data
+    # Deletes fingerprint files that an earlier system left on persist. It
+    # tells the first start with an empty /data by the missing tzstorage, so it
+    # has to end before the mkdir below.
+    exec_start vendor.fpclean
     mkdir /data/vendor/display 0770 system graphics
     # Supplicant state and control sockets (matches stock).
     mkdir /data/vendor/wifi 0770 wifi wifi

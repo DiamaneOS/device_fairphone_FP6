@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# Deletes fingerprint files that an earlier system left on persist
+# (fingerprint/fpclean/main.cpp). boot/init.qcom.rc starts it.
+
+# The user the files belong to, without capabilities. init waits for it, so it
+# may take 10 s at most.
+service vendor.fpclean /vendor/bin/fpclean /data/vendor/tzstorage
+    user system
+    group system
+    capabilities
+    timeout_period 10
+    oneshot
+    disabled

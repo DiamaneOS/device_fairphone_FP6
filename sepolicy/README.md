@@ -155,9 +155,13 @@ of the same name (`provenance.json`).
 - The fingerprint HAL may open, read, write and ioctl that node
   (`fingerprint.te`) and the TEE node (`tee_node.te`), and open, read and
   ioctl the two QSEECom heaps (`fingerprint.te`).
-- Templates live in `/data/vendor_de/<user>/fpdata`
+- Templates live on persist in the trusted app's own storage, which only
+  `qseecomd` reads and writes. The app uses the path
+  `/data/vendor_de/<user>/fpdata` as a name. The HAL keeps a marker there
   (`fingerprint_vendor_data_file`), which the platform `hal_fingerprint` rules
   cover.
+- `fpclean` may list and delete files in the trusted apps' storage on persist,
+  but open none (`fpclean.te`). It deletes prints an earlier system left there.
 - `qseecomd` has no grant on Qualcomm fingerprint data
   (`/mnt/vendor/persist/qti_fp`): the sensor and its trusted app are
   FocalTech's.

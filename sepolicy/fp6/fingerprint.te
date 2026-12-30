@@ -4,9 +4,10 @@
 # bound to the fingerprint HAL (stock ff_device label). Each grant is the set
 # the stock module uses: open, read, write and ioctl on the node and on
 # QSEECom. Open, read and ioctl on the read-only (0444) QSEECom heaps. The
-# grant on the TEE node itself is in tee_node.te. Templates live in
-# /data/vendor_de/<user>/fpdata (fingerprint_vendor_data_file, created by
-# vold), which the platform hal_fingerprint rules already cover.
+# grant on the TEE node itself is in tee_node.te. Templates live on persist,
+# where qseecomd keeps them for the trusted app. The marker of the leftover
+# prints is in /data/vendor_de/0/fpdata (fingerprint_vendor_data_file, created
+# by vold), which the platform hal_fingerprint rules already cover.
 type ff_device, dev_type;
 allow hal_fingerprint_default ff_device:chr_file { open read write ioctl };
 allow hal_fingerprint_default { vendor_dmabuf_qseecom_heap_device vendor_dmabuf_qseecom_ta_heap_device }:chr_file { open read ioctl };

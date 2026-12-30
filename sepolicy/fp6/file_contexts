@@ -25,3 +25,5 @@
 # Charge limit: the copy of the user's choice for off-mode charging
 # (charge_limit.te).
 /metadata/vendor_charge_limit(/.*)?     u:object_r:vendor_charge_limit_file:s0
+# Deletes fingerprint files of an earlier system (fingerprint/fpclean).
+/(vendor|system/vendor)/bin/fpclean u:object_r:vendor_fpclean_exec:s0

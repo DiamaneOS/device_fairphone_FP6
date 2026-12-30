@@ -43,6 +43,36 @@ on early-fs
 
 on fs
     mount_all --early
+    chown root system /mnt/vendor/persist
+    chmod 0771 /mnt/vendor/persist
+    restorecon_recursive /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/data 0700 system system
+    # The factory's KeyMint and Widevine storage, read-only in DiamaneOS. In a
+    # boot that is not green both use a second folder ("_Alt") next to it. The
+    # bootloader can leave out that switch without an error, and then a write
+    # here would replace what Fairphone's system needs for attestation.
+    # TrustZone raises a counter only after its file is written, so a refused
+    # write changes nothing. The names are the SHA-256 of "qti.keymaster64" and
+    # "qti.widevine", the same on every phone.
+    # The folders must never look empty: TrustZone would take that for lost data
+    # and reset the counter. So the parent is bound to the staging folder, not
+    # the folders themselves. If a step fails, they stay as they are. A plain
+    # remount would reach only init's mount namespace, not the later one.
+    # At a shutdown init can't unmount persist while something is mounted in it.
+    # tee_storage_release freezes persist and removes both right before that.
+    # All of it comes before the vendor modules: KeyMint's service and qseecomd
+    # run since "on init" and wait for the TrustZone driver (modules.load.crypto).
+    mkdir /mnt/vendor/ro_staging 0700 root root
+    mkdir /mnt/vendor/ro_staging/data 0700 root root
+    mount none /mnt/vendor/ro_staging /mnt/vendor/ro_staging bind
+    mount none none /mnt/vendor/ro_staging private
+    mount none /mnt/vendor/persist/data /mnt/vendor/ro_staging/data bind
+    mount none none /mnt/vendor/ro_staging/data private
+    mount none none /mnt/vendor/ro_staging/data remount bind ro nosuid nodev noexec noatime
+    mount none /mnt/vendor/ro_staging/data/TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_ /mnt/vendor/persist/data/TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_ bind
+    mount none /mnt/vendor/ro_staging/data/YZm5lRjzHwRvSJmYWk6JKdcseU9MOZKtKMwDuTxz5vo_ /mnt/vendor/persist/data/YZm5lRjzHwRvSJmYWk6JKdcseU9MOZKtKMwDuTxz5vo_ bind
+    umount /mnt/vendor/ro_staging/data
+    umount /mnt/vendor/ro_staging
     # Firmware mounts precede vendor drivers which may request firmware at probe.
     # The kernel modules load in parallel streams (the vendor.modprobe_*
     # services below), each in the order of the kernel's modules.load. The
@@ -77,11 +107,7 @@ on fs
     wait_for_prop init.svc.vendor.modprobe_data stopped
     wait_for_prop init.svc.vendor.modprobe_crypto stopped
     wait_for_prop init.svc.vendor.modprobe_media stopped
-    chown root system /mnt/vendor/persist
-    chmod 0771 /mnt/vendor/persist
-    restorecon_recursive /mnt/vendor/persist
     mkdir /mnt/vendor/persist/secnvm 0770 system system
-    mkdir /mnt/vendor/persist/data 0700 system system
     # Sensor registry and calibration written by the ADSP sensors domain
     # through sscrpcd (stock init.vendor.sensors.rc keeps them system-owned).
     mkdir /mnt/vendor/persist/sensors 0775 system system

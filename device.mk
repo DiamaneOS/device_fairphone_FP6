@@ -332,6 +332,11 @@ PRODUCT_PACKAGES += timekeepd
 # table the vendor tree installs (/vendor/etc/diamaneos/firmware-releases.txt).
 PRODUCT_PACKAGES += fwrelease
 
+# The factory's KeyMint and Widevine storage on persist is mounted read-only
+# (boot/init.qcom.rc). tee_storage_release (teestorage/) freezes persist at the
+# end of a shutdown and removes those mounts, so that it is unmounted cleanly.
+PRODUCT_PACKAGES += tee_storage_release
+
 # Display composition settings the selected Qualcomm composer and SurfaceFlinger
 # expect, from the stock vendor build.prop, with three exceptions:
 # - no touch timer override: stock's 3500000 ms keeps touch boost active for

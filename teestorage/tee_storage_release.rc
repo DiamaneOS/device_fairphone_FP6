@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# Ends persist cleanly at a shutdown, although a part of it is mounted read-only
+# (teestorage/main.cpp).
+
+# Nothing starts it but init: at a shutdown it starts every critical service
+# that doesn't run yet. It asks them to stop, qseecomd too, only after all other
+# services have ended and right before it unmounts.
+service vendor.tee_storage_release /vendor/bin/tee_storage_release
+    user system
+    group system
+    capabilities SYS_ADMIN
+    shutdown critical
+    oneshot
+    disabled

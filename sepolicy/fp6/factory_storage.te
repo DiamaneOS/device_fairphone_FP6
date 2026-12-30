@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# init mounts the factory's KeyMint and Widevine folders on persist read-only
+# over themselves (boot/init.qcom.rc). It writes nothing there.
+allow init vendor_persist_data_file:dir mounton;
+
+# tee_storage_release (teestorage/) freezes persist at the end of a shutdown and
+# removes the two mounts, so that init can unmount it. It runs only then. It
+# opens nothing but the root of persist, for that one command.
+type vendor_tee_storage_release, domain;
+type vendor_tee_storage_release_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_tee_storage_release)
+allow vendor_tee_storage_release self:global_capability_class_set sys_admin;
+allow vendor_tee_storage_release mnt_vendor_file:dir { ioctl open read search };
+allowxperm vendor_tee_storage_release mnt_vendor_file:dir ioctl FIFREEZE;
+allow vendor_tee_storage_release vendor_persist_data_file:dir search;
+allow vendor_tee_storage_release labeledfs:filesystem unmount;
+
+# --- least privilege, enforced by neverallow ---
+neverallow vendor_tee_storage_release self:global_capability_class_set ~sys_admin;
+neverallow vendor_tee_storage_release self:global_capability2_class_set *;
+neverallow vendor_tee_storage_release fs_type:filesystem ~{ getattr unmount };
+neverallow vendor_tee_storage_release { fs_type -labeledfs }:filesystem unmount;
+neverallow vendor_tee_storage_release vendor_persist_type:file_class_set *;
+neverallow vendor_tee_storage_release { vendor_persist_type -mnt_vendor_file }:dir ~search;
+neverallow vendor_tee_storage_release mnt_vendor_file:dir ~{ ioctl open read search };
+# In debuggable builds the platform lets every domain leave a core dump.
+neverallow vendor_tee_storage_release { file_type userdebug_or_eng(`-coredump_file') }:dir no_w_dir_perms;
+neverallowxperm vendor_tee_storage_release file_type:dir ioctl ~{ FIFREEZE FIOCLEX FIONCLEX };
+neverallowxperm vendor_tee_storage_release { file_type fs_type dev_type }:{ notdevfile_class_set blk_file } ioctl { FIFREEZE FITHAW };
+neverallow vendor_tee_storage_release dev_type:blk_file { open read write append ioctl };
+neverallow vendor_tee_storage_release property_type:property_service set;
+neverallow vendor_tee_storage_release self:{ tcp_socket udp_socket rawip_socket icmp_socket sctp_socket packet_socket
+  netlink_route_socket qipcrtr_socket vsock_socket } create;
+# The platform lets every such domain run the system's shell and toolbox, and
+# call system_server and su. Nothing beyond that.
+neverallow vendor_tee_storage_release { file_type fs_type -shell_exec -toolbox_exec }:file execute_no_trans;
+neverallow vendor_tee_storage_release { domain -system_server userdebug_or_eng(`-su') }:binder { call transfer };
+# Only init starts it, and only from its own program.
+neverallow { domain -init } vendor_tee_storage_release:process transition;
+neverallow * vendor_tee_storage_release:process dyntransition;
+neverallow vendor_tee_storage_release { file_type fs_type -vendor_tee_storage_release_exec }:file entrypoint;

@@ -28,6 +28,8 @@
 namespace {
 
 constexpr char kPersist[] = "/mnt/vendor/persist";
+// TrustZone names an app's folder after the SHA-256 of the app's name, in base64 with '_' for '='.
+// These are "qti.keymaster64" and "qti.widevine", the same on every phone.
 constexpr char kKeyMint[] =
         "/mnt/vendor/persist/data/TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_";
 constexpr char kWidevine[] =

@@ -129,9 +129,9 @@ ro.camera.pixel_mode_exempt_apps           u:object_r:camera_config_prop:s0 exac
 ro.camera.blocked_vendor_tags              u:object_r:camera_config_prop:s0 exact string
 
 # Hardware video decoding: the user's choice, applied at the next boot
-# (hw_video_decode.te). Settings stores "0" (never), "1" (all video), "2"
-# (protected video only) or "3" (selected apps).
-persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3
+# (hw_video_decode.te). Settings stores "0" (never), "1" (all video) or "3"
+# (selected apps), and with protected video "2", "4" or "5" instead.
+persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3 4 5
 # The selected apps, one property per app UID. system_server sets "1" or "0".
 diamaneos.hw_video_decode.uid.             u:object_r:diamaneos_hw_video_decode_app_prop:s0 prefix enum 0 1
 

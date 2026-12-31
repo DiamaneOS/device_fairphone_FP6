@@ -1000,7 +1000,8 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   - all video: the three clear decoders.
   - selected apps: the same three, created only for the binder caller UIDs
     the user selected. Everyone keeps the encoders.
-  - protected video only: the three secure decoders, and no clear one.
+  - with protected video, next to any of these choices: the three secure
+    decoders as well, for every app.
 - Every app except isolated processes is a Codec2 client and can call it.
 - The platform vendor policy makes `mediacodec` the Codec2 HIDL server and a
   gralloc and GPU client, and gives it every `video_device` node.
@@ -1010,26 +1011,28 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   their own type, `vendor_video_codec_device`.
   - Only `mediacodec` may open them (neverallow), with the V4L2 ioctls only
     (`video_ioctl2` is the driver's only handler).
-  - The decoder node is root-only when the choice is never.
+  - The decoder node is root-only in a boot without any hardware decoder.
   - Otherwise `vendor_init` changes its group and mode at early-boot, through
     the platform's setattr grant on every device node, and may `getattr` it.
 - `persist.diamaneos.hw_video_decode`: the user's choice. Accepts only 0
-  (never), 1 (all video), 2 (protected video only) and 3 (selected apps).
-  Unset counts as 0.
+  (never), 1 (all video) and 3 (selected apps), and with protected video 2, 4
+  and 5 instead. Unset counts as 0.
   - Only Settings sets it (`system-ext-private/hw_video_decode.te`).
   - It is public and system restricted, because the vendor rc triggers on it.
 - `ro.vendor.diamaneos.hw_video_decode`: the state of the running boot.
-  Accepts only 0, 1, 2 and 3.
+  Accepts only 0 to 5.
   - Only init and `vendor_init` set it. The codec service, Settings and
     mediaserver read it, and the vendor rc file triggers on it.
+- `ro.vendor.diamaneos.hw_protected_video`: 1 in a boot with protected video,
+  otherwise unset. The same type and rules. The start actions of the Widevine
+  service trigger on it.
 - `ro.vendor.diamaneos.secure_decoders`: whether the codec service offers the
-  secure decoders this boot, 1 or 0. Unset unless the choice is protected video
-  only.
+  secure decoders this boot, 1 or 0. Unset without protected video.
   - The codec service sets it after its configuration check, or `vendor_init`
     sets 0 once the phone has booted. Nobody else may (neverallow).
   - Init starts the hardware-backed Widevine service only on 1.
 - `ro.netflix.bsp_rev`: the revision of the chip's video stack, as stock sets
-  it. Unset unless the choice is protected video only.
+  it. Unset without protected video.
   - `vendor_init` sets it (`media/init.fp6.media.rc`), and nobody else may
     (neverallow). Apps may read it, Netflix looks for it.
   - It has its own type. With stock's, apps could read eight other properties.
@@ -1076,7 +1079,7 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   definitions with a domain each (`media/init.fp6.drm.rc`), and one of them
   runs per boot.
 - `hal_drm_widevine_sw` (`media/hal_drm_widevine_sw.te`): the built-in software
-  protection, in every state but protected video only. It is the domain init
+  protection, in every boot without protected video. It is the domain init
   gives the program by itself.
   - Granted: the DRM HAL interface and its data in `/data/vendor/mediadrm`.
     The rest is what the platform gives every DRM HAL.
@@ -1085,7 +1088,7 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
     node or the codec service's file descriptors.
   - Its service runs without the `drmrpc` and `system` groups.
 - `hal_drm_widevine` (`media/hal_drm_widevine.te`): the stock hardware-backed
-  library, for protected video only. Init enters it only by name.
+  library, in every boot with protected video. Init enters it only by name.
   - Granted besides the same: the TEE node (`fp6/tee_node.te`), the QSEECom
     heap, the socket to `qseecomd`, the memory-buffer driver with two commands
     (ask whether a buffer is exclusive, lend it), the bitstream node without

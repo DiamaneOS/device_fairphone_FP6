@@ -6,7 +6,7 @@
 # Hardware encoders always. Hardware decoders as the user chooses in
 # Settings > Security & privacy > Exploit protection > Hardware video decoding
 # (persist.diamaneos.hw_video_decode, takes effect at the next boot):
-# - never, the default: every video stays in the platform software decoders
+# - never, the default: ordinary video stays in the platform software decoders
 #   in the sandboxed mediaswcodec.
 # - all video: the Qualcomm H.264, HEVC and VP9 decoders (no secure and no
 #   low-latency variant). That saves battery and plays high-resolution video
@@ -16,28 +16,30 @@
 #   service creates them only for the app UIDs the user selected in Settings
 #   (media/seccomp/c2hwjail_store.cpp). Every other app, and video played
 #   through mediaserver (MediaPlayer, thumbnails), stays in software.
-# - protected video only: the secure H.264, HEVC and VP9 decoders for every
-#   app, and Widevine with the stock hardware-backed library (L1,
-#   media/init.fp6.drm.rc). Ordinary video stays in software. They read only
-#   protected buffers, but any app can open a DRM session and fill them.
-#   Widevine's trusted app writes to the secure storage each time it starts
-#   and while it is used (media/oemcrypto keeps the starts few).
+# Protected video is a switch of its own there, off by default, next to any of
+# these choices: the secure H.264, HEVC and VP9 decoders for every app, and
+# Widevine with the stock hardware-backed library (L1, media/init.fp6.drm.rc).
+# They read only protected buffers, but any app can open a DRM session and fill
+# them. Widevine's trusted app writes to the secure storage each time it starts
+# and while it is used (media/oemcrypto keeps the starts few).
 # media/init.fp6.media.rc applies the choice before the codec service and the
 # media framework start.
 #
 # The codec service, its plugins and the Iris firmware (vpu20_2v.mbn) are
 # stock (vendor/fairphone/FP6, manifest.xml declares the service's HIDL
-# IComponentStore/default). The tools renderer derives three pinned
+# IComponentStore/default). The tools renderer derives four pinned
 # configurations from the stock codec list and target specification:
 # - _volcano_v1 (never): the target specification names the five encoders and
 #   no decoder ("codecs-available"), and the codec list has no decoder section,
 #   so MediaCodec cannot pick a hardware decoder even if the service listed one.
 # - _volcano_v1_hwdec (all video and selected apps): the same plus the three
 #   clear decoders, in both files.
-# - _volcano_v1_secdec (protected video only): the encoders and the three secure
-#   decoders, in both files. The codec list marks these as requiring secure
-#   playback, so MediaCodec does not pick them for ordinary video.
-# The decoder node /dev/video32 is root-only when the choice is never
+# - _volcano_v1_secdec (never, with protected video): the encoders and the three
+#   secure decoders, in both files. The codec list marks these as requiring
+#   secure playback, so MediaCodec does not pick them for ordinary video.
+# - _volcano_v1_alldec (all video and selected apps, with protected video): the
+#   encoders and all six decoders, in both files.
+# The decoder node /dev/video32 is root-only without any hardware decoder
 # (boot/ueventd.rc, media/init.fp6.media.rc), and only the codec service may
 # open the two codec nodes (sepolicy/media).
 # The Qualcomm library adds its built-in codec list to the target
@@ -56,8 +58,8 @@ PRODUCT_COPY_FILES += \
 # Widevine is Fairphone's stock package, which the generated vendor tree
 # installs (vendor/fairphone/FP6) with the stock hardware-backed library
 # (liboemcry_fp.so there). The same rc file defines its service twice: with that
-# library for protected video only, and with the service's built-in software
-# protection in every other state. sepolicy/media/hal_drm_widevine.te and
+# library for a boot with protected video, and with the service's built-in
+# software protection for every other. sepolicy/media/hal_drm_widevine.te and
 # hal_drm_widevine_sw.te are the two domains. The service opens
 # liboemcrypto.so (media/oemcrypto), which stands in front of the stock library
 # and starts the Widevine trusted app once instead of at every use.
@@ -114,9 +116,8 @@ FP6_MEDIA_VARIANT := _volcano_v1
 # media_codecs_performance$(FP6_MEDIA_VARIANT).xml. Without them it lists no
 # hardware codec at all. ro.media.xml_variant.codecs is not set here:
 # media/init.fp6.media.rc sets it at early-boot from the user's choice and,
-# for all video, switches vendor.media.target_variant to
-# $(FP6_MEDIA_VARIANT)_hwdec. The performance list is the same in both
-# states.
+# where that allows a hardware decoder, switches vendor.media.target_variant to
+# the same variant. The performance list is the same in every state.
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.media.target_variant=$(FP6_MEDIA_VARIANT) \
     ro.media.xml_variant.codecs_performance=$(FP6_MEDIA_VARIANT)

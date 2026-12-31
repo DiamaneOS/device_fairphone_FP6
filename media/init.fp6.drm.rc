@@ -21,8 +21,10 @@ service vendor.drm-clearkey-service /vendor/bin/hw/android.hardware.drm-service.
 # Widevine, from Fairphone's stock package (vendor APEX
 # com.google.android.widevine, selected by the tools). The same program has two
 # definitions, and only one runs at a time. The user's choice for hardware
-# video decoding decides (media/init.fp6.media.rc sets
-# ro.vendor.diamaneos.hw_video_decode at zygote-start).
+# video decoding decides: media/init.fp6.media.rc sets
+# ro.vendor.diamaneos.hw_video_decode at zygote-start, and
+# ro.vendor.diamaneos.hw_protected_video at early-boot in its states with
+# protected video ("2", "4" and "5").
 #
 # Neither names the interface it serves. servicemanager asks init to start the
 # service that declares an interface whenever a client asks for it before it is
@@ -36,7 +38,7 @@ service vendor.drm-clearkey-service /vendor/bin/hw/android.hardware.drm-service.
 # duplicate). The package's rc still creates /data/vendor/mediadrm (0770 media
 # mediadrm) once all APEXes are ready.
 
-# Every state but protected video only: built-in software protection.
+# Without protected video: built-in software protection.
 # FORCE_LEVEL3_OEMCRYPTO=yes makes the service keep its built-in library and
 # never open liboemcrypto.so. Without the drmrpc and system groups the TEE
 # node, qseecomd's socket and the trusted application's file stay closed to it,
@@ -51,7 +53,7 @@ service vendor.drm-widevine-hal /apex/com.google.android.widevine/bin/hw/android
     ioprio rt 4
     task_profiles ProcessCapacityHigh
 
-# Protected video only (state 2): the stock hardware-backed library, in the
+# With protected video: the stock hardware-backed library, in the
 # package's own groups. drmrpc is for the TEE node, the crypto engine node, the
 # bitstream node and qseecomd's socket. system is for the memory-buffer driver
 # and to read the Widevine trusted application from the firmware partition,
@@ -80,20 +82,20 @@ on boot && property:ro.vendor.diamaneos.hw_video_decode=1
 on boot && property:ro.vendor.diamaneos.hw_video_decode=3
     start vendor.drm-widevine-hal
 
-# State 2: Widevine must not promise hardware protection without the secure
-# decoders, and it doesn't check for them itself. The codec service answers
-# once it has checked its configuration (media/seccomp/c2hwjail.cpp): "1" if it
-# offers them, "0" if not. If it never answers, the last action does. A
-# read-only property keeps the first value, so one of the two services runs.
-# In every other state an answer starts nothing.
-on property:ro.vendor.diamaneos.secure_decoders=1 && property:ro.vendor.diamaneos.hw_video_decode=2
+# With protected video: Widevine must not promise hardware protection without
+# the secure decoders, and it doesn't check for them itself. The codec service
+# answers once it has checked its configuration (media/seccomp/c2hwjail.cpp):
+# "1" if it offers them, "0" if not. If it never answers, the third action
+# below does. A read-only property keeps the first value, so one of the two
+# services runs. In every other state an answer starts nothing.
+on property:ro.vendor.diamaneos.secure_decoders=1 && property:ro.vendor.diamaneos.hw_protected_video=1
     start vendor.drm-widevine-hal-l1
 
-on property:ro.vendor.diamaneos.secure_decoders=0 && property:ro.vendor.diamaneos.hw_video_decode=2
+on property:ro.vendor.diamaneos.secure_decoders=0 && property:ro.vendor.diamaneos.hw_protected_video=1
     start vendor.drm-widevine-hal
 
-on property:sys.boot_completed=1 && property:ro.vendor.diamaneos.hw_video_decode=2
+on property:sys.boot_completed=1 && property:ro.vendor.diamaneos.hw_protected_video=1
     setprop ro.vendor.diamaneos.secure_decoders 0
 
-on property:init.svc.vendor.drm-widevine-hal-l1=stopped && property:ro.vendor.diamaneos.hw_video_decode=2
+on property:init.svc.vendor.drm-widevine-hal-l1=stopped && property:ro.vendor.diamaneos.hw_protected_video=1
     start vendor.drm-widevine-hal

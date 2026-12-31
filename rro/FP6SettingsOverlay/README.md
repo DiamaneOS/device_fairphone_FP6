@@ -5,8 +5,8 @@
 - `config_show_smooth_display`: show Display > Smooth display.
 - `config_show_hardware_video_decoding`: show Security & privacy > Exploit
   protection > Hardware video decoding (device `media/media.mk`).
-- `config_hardware_video_decoding_protected_video`: on, so Protected video only
-  is offered. Never stays the default (device `media/media.mk`).
+- `config_hardware_video_decoding_protected_video`: on, so the Protected video
+  switch is offered. It is off by default (device `media/media.mk`).
 - `config_hardware_video_decoding_selected_apps`: on, so Selected apps is
   offered, with its app list (device `media/media.mk`).
 - `config_color_mode_options_values`: pairs Settings' colour-mode names with

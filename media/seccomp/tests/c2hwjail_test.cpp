@@ -98,6 +98,7 @@ struct Fake {
 const char kOffSpec[] = "/vendor/etc/media_volcano_v1/video_system_specs.json";
 const char kOnSpec[] = "/vendor/etc/media_volcano_v1_hwdec/video_system_specs.json";
 const char kSecureSpec[] = "/vendor/etc/media_volcano_v1_secdec/video_system_specs.json";
+const char kAllSpec[] = "/vendor/etc/media_volcano_v1_alldec/video_system_specs.json";
 
 // State 0: no hardware decoder.
 Fake GoodOff() {
@@ -119,7 +120,7 @@ Fake GoodOn() {
     return f;
 }
 
-// State 2: the secure decoders, for protected video only.
+// State 2: the secure decoders, for protected video on its own.
 Fake GoodSecure() {
     Fake f = GoodOn();
     f.props["vendor.media.target_variant"] = "_volcano_v1_secdec";
@@ -132,6 +133,22 @@ Fake GoodSecure() {
 Fake GoodSelected() {
     Fake f = GoodOn();
     f.props["ro.vendor.diamaneos.hw_video_decode"] = "3";
+    return f;
+}
+
+// State 4: the clear and the secure decoders.
+Fake GoodOnSecure() {
+    Fake f = GoodOn();
+    f.props["vendor.media.target_variant"] = "_volcano_v1_alldec";
+    f.props["ro.vendor.diamaneos.hw_video_decode"] = "4";
+    f.files = {{kAllSpec, Spec(Union(kDecoders, kSecureDecoders), kEncoders)}};
+    return f;
+}
+
+// State 5: the clear decoders for selected apps, and the secure ones. The boot is set up as for 4.
+Fake GoodSelectedSecure() {
+    Fake f = GoodOnSecure();
+    f.props["ro.vendor.diamaneos.hw_video_decode"] = "5";
     return f;
 }
 
@@ -149,20 +166,29 @@ TEST(AllowedCodecs, ConsistentStatesOfferTheirCodecs) {
     EXPECT_EQ(kEncoders, Allowed(unset));
     EXPECT_EQ(Union(kEncoders, kDecoders), Allowed(GoodOn()));
     EXPECT_EQ(Union(kEncoders, kSecureDecoders), Allowed(GoodSecure()));
+    for (const Fake& f : {GoodOnSecure(), GoodSelectedSecure()}) {
+        EXPECT_EQ(Union(kEncoders, Union(kDecoders, kSecureDecoders)), Allowed(f));
+    }
     // No video driver: the node cannot be opened at all.
     Fake missing = GoodOff();
     missing.nodeError = ENOENT;
     EXPECT_EQ(kEncoders, Allowed(missing));
 }
 
-// Only state 3 checks the decoders per caller. The encoders never are.
-TEST(AllowedCodecs, OnlySelectedAppsStateChecksTheDecodersPerCaller) {
+// Only states 3 and 5 check the clear decoders per caller. The secure decoders and the encoders
+// never are.
+TEST(AllowedCodecs, OnlySelectedAppsStatesCheckTheClearDecodersPerCaller) {
     std::string reason;
     std::set<std::string> checked = {"stale"};
     Fake selected = GoodSelected();
     EXPECT_EQ(Union(kEncoders, kDecoders), c2hwjail::AllowedCodecs(selected.platform(), &reason, &checked));
     EXPECT_EQ(kDecoders, checked);
-    for (Fake f : {GoodOff(), GoodOn(), GoodSecure()}) {
+    checked = {"stale"};
+    Fake both = GoodSelectedSecure();
+    EXPECT_EQ(Union(kEncoders, Union(kDecoders, kSecureDecoders)),
+              c2hwjail::AllowedCodecs(both.platform(), &reason, &checked));
+    EXPECT_EQ(kDecoders, checked);
+    for (Fake f : {GoodOff(), GoodOn(), GoodSecure(), GoodOnSecure()}) {
         checked = {"stale"};
         EXPECT_FALSE(c2hwjail::AllowedCodecs(f.platform(), &reason, &checked).empty());
         EXPECT_TRUE(checked.empty());
@@ -213,7 +239,17 @@ TEST(AllowedCodecs, EveryInconsistencyOffersNothing) {
     f = GoodOn(); f.mode = S_IFCHR | 0600; f.gid = 0; cases.emplace_back("on, node root-only", f);
     f = GoodSelected(); f.mode = S_IFCHR | 0600; f.gid = 0; cases.emplace_back("selected, node root-only", f);
     f = GoodSelected(); f.files[kOnSpec] = Spec({}, kEncoders); cases.emplace_back("selected, spec without decoders", f);
-    f = GoodSelected(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "4"; cases.emplace_back("mode 4", f);
+    f = GoodSelected(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "6"; cases.emplace_back("mode 6", f);
+    f = GoodSelected(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "4"; cases.emplace_back("mode 4, on variant", f);
+    f = GoodSelected(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "5"; cases.emplace_back("mode 5, on variant", f);
+    f = GoodSecure(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "4"; cases.emplace_back("mode 4, secure variant", f);
+    f = GoodSecure(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "5"; cases.emplace_back("mode 5, secure variant", f);
+    for (const char* mode : {"0", "1", "2", "3"}) {
+        f = GoodOnSecure(); f.props["ro.vendor.diamaneos.hw_video_decode"] = mode; cases.emplace_back(std::string("all variant, mode ") + mode, f);
+    }
+    f = GoodSelectedSecure(); f.files[kAllSpec] = Spec(kDecoders, kEncoders); cases.emplace_back("all lacks the secure decoders", f);
+    f = GoodSelectedSecure(); f.files[kAllSpec] = Spec(kSecureDecoders, kEncoders); cases.emplace_back("all lacks the clear decoders", f);
+    f = GoodSelectedSecure(); f.mode = S_IFCHR | 0600; f.gid = 0; cases.emplace_back("all, node root-only", f);
     f = GoodSelected(); f.props["ro.vendor.diamaneos.hw_video_decode"] = "3 "; cases.emplace_back("mode \"3 \"", f);
     f = GoodOff(); f.mode = S_IFREG | 0600; cases.emplace_back("node not a device", f);
     f = GoodOff(); f.nodeError = EACCES; cases.emplace_back("node unreadable", f);
@@ -230,14 +266,16 @@ std::string Answer(Fake f, bool filterInstalled = true) {
 }
 
 TEST(SecureDecodersAnswer, YesOnlyIfTheStoreWillOfferThem) {
-    EXPECT_EQ("1", Answer(GoodSecure()));
-    EXPECT_EQ("0", Answer(GoodSecure(), /*filterInstalled=*/false));
-    Fake f = GoodSecure();
-    f.files.clear();
-    EXPECT_EQ("0", Answer(f));
-    f = GoodSecure();
-    f.mode = S_IFCHR | 0600;
-    EXPECT_EQ("0", Answer(f));
+    for (const Fake& good : {GoodSecure(), GoodOnSecure(), GoodSelectedSecure()}) {
+        EXPECT_EQ("1", Answer(good));
+        EXPECT_EQ("0", Answer(good, /*filterInstalled=*/false));
+        Fake f = good;
+        f.files.clear();
+        EXPECT_EQ("0", Answer(f));
+        f = good;
+        f.mode = S_IFCHR | 0600;
+        EXPECT_EQ("0", Answer(f));
+    }
 }
 
 TEST(SecureDecodersAnswer, NothingToSayInOtherStatesOrTwice) {

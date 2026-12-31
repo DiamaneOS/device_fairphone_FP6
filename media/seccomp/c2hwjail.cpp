@@ -18,11 +18,11 @@
 //   is not in place yet, checks the codec configuration (c2hwjail_check.cpp)
 //   and builds the real HIDL store around a filtering store
 //   (c2hwjail_store.cpp). That store offers the hardware encoders, the three
-//   clear or the three secure hardware decoders when the user chose them, and
+//   clear and the three secure hardware decoders as the user chose them, and
 //   nothing if the check fails or the filter could not be installed. When the
-//   user chose the clear ones
-//   for selected apps, the store checks each call's binder caller UID
-//   (set by the kernel) and offers the decoders only to the selected apps.
+//   user chose the clear ones for selected apps, the store checks each call's
+//   binder caller UID (set by the kernel) and offers these decoders only to the
+//   selected apps. The secure ones are for every app.
 //   The stock HIDL library calls the store on the binder thread of the
 //   incoming transaction (seen on the phone, 2026-11-15).
 //

@@ -3,9 +3,9 @@
 
 // Sanitized UAPI headers from the pinned FP6 kernel trees (see provenance.json),
 // generated with the kernel's own scripts/headers_install.sh. The source-built
-// Qualcomm display stack and PAL (misc/adsp_sleepmon.h) expect them under these
-// module names, which other Android distributions generate during their kernel
-// build.
+// Qualcomm display stack, PAL (misc/adsp_sleepmon.h) and libvmmem
+// (linux/mem-buf.h: without it every call fails) expect them under these module
+// names, which other Android distributions generate during their kernel build.
 
 package {
     default_applicable_licenses: ["fp6_kernel_uapi_headers_license"],
@@ -29,6 +29,9 @@ cc_defaults {
 cc_library_headers {
     name: "qti_kernel_headers",
     defaults: ["fp6_kernel_uapi_headers_defaults"],
+    // linux/mem-buf.h, which libvmmem only asks for with __has_include. A folder of its own changes
+    // the compile command, so a build that has libvmmem from before the header compiles it again.
+    export_include_dirs: ["include-mem-buf"],
 }
 
 cc_library_headers {

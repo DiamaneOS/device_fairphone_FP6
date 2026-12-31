@@ -60,6 +60,13 @@
       "sha256": "3a09c8ec494ef2554ec2d75e02ada555231a3b4bf2bc4b609102e2cfd7972325"
     },
     {
+      "path": "include-mem-buf/linux/mem-buf.h",
+      "repository": "kernel_qcom-6.18",
+      "revision": "5e8238d0e6e59a1502034fed66c31efaadf3e738",
+      "source": "modules/base/include/uapi/linux/mem-buf.h",
+      "sha256": "f3ef8d06e74521b0b65d0d350300aee31ca550527c79ccf328d63f93062e9cbc"
+    },
+    {
       "path": "include/linux/msm_ion.h",
       "repository": "kernel_qcom-6.18",
       "revision": "b0ad40c9850851bab2d680ddf0c79281655e6fa7",

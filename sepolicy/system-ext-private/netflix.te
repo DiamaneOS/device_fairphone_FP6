@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# ro.netflix.bsp_rev: the revision of the chip's video stack. Netflix reads it
+# before it uses Widevine L1. media/init.fp6.media.rc sets it with protected
+# video only. Stock gives it vendor_exported_system_prop, which every domain
+# may read there. Its own type opens this one property to apps and no other.
+vendor_restricted_prop(netflix_bsp_rev_prop)
+set_prop(vendor_init, netflix_bsp_rev_prop)
+get_prop(untrusted_app_all, netflix_bsp_rev_prop)
+
+neverallow {
+  domain
+  -init
+  -vendor_init
+} netflix_bsp_rev_prop:property_service set;

@@ -33,7 +33,7 @@ ro.vendor.qti.va_aosp.support       u:object_r:vendor_exported_system_prop:s0 ex
 ro.vendor.qti.va_odm.support       u:object_r:vendor_exported_odm_prop:s0 exact bool
 ro.vendor.perf.scroll_opt        u:object_r:vendor_exported_system_prop:s0 exact bool
 ro.vendor.perf.scroll_opt.heavy_app        u:object_r:vendor_exported_system_prop:s0 exact int
-ro.netflix.bsp_rev                         u:object_r:vendor_exported_system_prop:s0 exact string
+ro.netflix.bsp_rev                         u:object_r:netflix_bsp_rev_prop:s0 exact string
 
 #BHS
 vendor.qti.bhs.enable                    u:object_r:vendor_qti_bhs_prop:s0

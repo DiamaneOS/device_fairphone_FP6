@@ -1028,6 +1028,11 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   - The codec service sets it after its configuration check, or `vendor_init`
     sets 0 once the phone has booted. Nobody else may (neverallow).
   - Init starts the hardware-backed Widevine service only on 1.
+- `ro.netflix.bsp_rev`: the revision of the chip's video stack, as stock sets
+  it. Unset unless the choice is protected video only.
+  - `vendor_init` sets it (`media/init.fp6.media.rc`), and nobody else may
+    (neverallow). Apps may read it, Netflix looks for it.
+  - It has its own type. With stock's, apps could read eight other properties.
 - `diamaneos.hw_video_decode.uid.<uid>`: 1 while the user selects that app
   UID (selected apps). Accepts only 0 and 1. Not persistent.
   - Only `system_server` sets it (neverallow), at every boot and on every

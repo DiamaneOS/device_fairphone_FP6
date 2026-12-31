@@ -75,6 +75,10 @@ on zygote-start
 #   framework lists no Qualcomm codec at all.
 # - vendor.media.target_variant: the Qualcomm target specification. State 0
 #   keeps the build's value, the encoders-only one (media/media.mk).
+# - ro.netflix.bsp_rev: the revision of the chip's video stack, by which Netflix
+#   decides whether to use Widevine L1. The value is the one stock
+#   init.qti.media.sh sets for this SoC (id 636). Only for protected video,
+#   the only choice with L1.
 # - the decoder node for the codec service's group. ueventd made it root-only.
 #   msm_video.ko is a boot module, so the node normally exists.
 # libc2hwjail_avservices checks the result when the codec service builds its
@@ -94,6 +98,7 @@ on early-boot && property:ro.vendor.diamaneos.hw_video_decode=1
 on early-boot && property:ro.vendor.diamaneos.hw_video_decode=2
     setprop ro.media.xml_variant.codecs _volcano_v1_secdec
     setprop vendor.media.target_variant _volcano_v1_secdec
+    setprop ro.netflix.bsp_rev Q7635-39449-1
     wait /dev/video32
     chown root mediacodec /dev/video32
     chmod 0660 /dev/video32

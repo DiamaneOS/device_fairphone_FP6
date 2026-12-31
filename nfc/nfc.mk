@@ -10,12 +10,13 @@
 #
 # Features match what the stock image declares for reader, NDEF and host card
 # emulation (stock vendor/etc/permissions/android.hardware.nfc{,.hce,.hcef}.xml,
-# byte-for-byte AOSP files). Not declared: android.hardware.nfc.uicc and
-# android.hardware.se.omapi.uicc (SIM card emulation and OMAPI need the modem,
-# the SIM1 secure-element HAL in the radio daemon and a SIM test), and
-# android.hardware.nfc.ese / se.omapi.ese (the FP6 has no embedded secure
-# element: stock declares none and ships no eSE driver).
+# byte-for-byte AOSP files), plus OMAPI access to the SIM, whose secure-element
+# HAL (SIM1) is in the radio daemon. Not declared: android.hardware.nfc.uicc
+# (SIM card emulation is not tested), and android.hardware.nfc.ese /
+# se.omapi.ese (the FP6 has no embedded secure element: stock declares none and
+# ships no eSE driver).
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
     frameworks/native/data/etc/android.hardware.nfc.hce.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hce.xml \
-    frameworks/native/data/etc/android.hardware.nfc.hcef.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hcef.xml
+    frameworks/native/data/etc/android.hardware.nfc.hcef.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hcef.xml \
+    frameworks/native/data/etc/android.hardware.se.omapi.uicc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.se.omapi.uicc.xml

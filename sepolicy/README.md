@@ -183,13 +183,15 @@ of the same name (`provenance.json`).
   - The platform grants `tee_device` to its reference DRM, CAS, Keymaster,
     KeyMint, Gatekeeper, AuthGraph, Secretkeeper and hwcrypto HAL domains.
     With no node under that label, those grants reach nothing.
-- Only `qseecomd`, KeyMint, Gatekeeper, the fingerprint HAL and rkpnames may
-  open, read, write or send commands to the node. A neverallow keeps every
-  other domain off it (`tee_node.te`).
+- Only `qseecomd`, KeyMint, Gatekeeper, the fingerprint HAL, rkpnames and the
+  hardware-backed Widevine HAL may open, read, write or send commands to the
+  node. A neverallow keeps every other domain off it (`tee_node.te`).
+  - The Widevine one runs only while the user has chosen hardware decoding for
+    protected video (see "DRM").
   - SELinux does not limit which trusted application a user of the node talks
     to. rkpnames is a fixed program that opens KeyMint only and knows three
     commands (`rkpnames/KeyMintApp.h`).
-- The five may send two commands: invoke (`0x9801`) and create a callback
+- The six may send two commands: invoke (`0x9801`) and create a callback
   server (`0x9803`).
   - The limit covers the opened node. SELinux does not check commands on
     the object and server descriptors the driver hands out.
@@ -995,9 +997,10 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
 - It exposes the hardware encoders, and the hardware decoders the user's
   Hardware video decoding choice allows (`media/media.mk`):
   - never, the default: none.
-  - all video: the three clear decoders. No secure decoder is offered.
+  - all video: the three clear decoders.
   - selected apps: the same three, created only for the binder caller UIDs
     the user selected. Everyone keeps the encoders.
+  - protected video only: the three secure decoders, and no clear one.
 - Every app except isolated processes is a Codec2 client and can call it.
 - The platform vendor policy makes `mediacodec` the Codec2 HIDL server and a
   gralloc and GPU client, and gives it every `video_device` node.
@@ -1011,13 +1014,20 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   - Otherwise `vendor_init` changes its group and mode at early-boot, through
     the platform's setattr grant on every device node, and may `getattr` it.
 - `persist.diamaneos.hw_video_decode`: the user's choice. Accepts only 0
-  (never), 1 (all video) and 3 (selected apps). Unset counts as 0.
+  (never), 1 (all video), 2 (protected video only) and 3 (selected apps).
+  Unset counts as 0.
   - Only Settings sets it (`system-ext-private/hw_video_decode.te`).
   - It is public and system restricted, because the vendor rc triggers on it.
 - `ro.vendor.diamaneos.hw_video_decode`: the state of the running boot.
-  Accepts only 0, 1 and 3.
+  Accepts only 0, 1, 2 and 3.
   - Only init and `vendor_init` set it. The codec service, Settings and
     mediaserver read it, and the vendor rc file triggers on it.
+- `ro.vendor.diamaneos.secure_decoders`: whether the codec service offers the
+  secure decoders this boot, 1 or 0. Unset unless the choice is protected video
+  only.
+  - The codec service sets it after its configuration check, or `vendor_init`
+    sets 0 once the phone has booted. Nobody else may (neverallow).
+  - Init starts the hardware-backed Widevine service only on 1.
 - `diamaneos.hw_video_decode.uid.<uid>`: 1 while the user selects that app
   UID (selected apps). Accepts only 0 and 1. Not persistent.
   - Only `system_server` sets it (neverallow), at every boot and on every
@@ -1045,7 +1055,9 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   - the Qualcomm system DMA-BUF heap: the selected libraries allocate from the
     AOSP system heaps only.
 - Secure video is not granted either: the memory-buffer driver and the
-  content-protection bitstream node.
+  content-protection bitstream node. Stock grants both, but only its secure
+  encoder uses them, which is not offered. The secure decoders get buffers the
+  Widevine service has lent (see "DRM").
 - There is no provenance entry for these files.
 
 ### DRM
@@ -1055,16 +1067,33 @@ OpenCL label and name, and the service's trap-mode filter in release builds.
   - Its service runs without the `drmrpc` group (`media/init.fp6.drm.rc`), and
     the TEE node does not carry the label the platform grants DRM HALs
     (see "TEE node").
-- Widevine (`hal_drm_widevine_sw`, `media/hal_drm_widevine_sw.te`) is the
-  stock service from Fairphone's package with its built-in software
-  protection only. The hardware-backed library is not installed.
+- Widevine is the stock service from Fairphone's package. It has two
+  definitions with a domain each (`media/init.fp6.drm.rc`), and one of them
+  runs per boot.
+- `hal_drm_widevine_sw` (`media/hal_drm_widevine_sw.te`): the built-in software
+  protection, in every state but protected video only. It is the domain init
+  gives the program by itself.
   - Granted: the DRM HAL interface and its data in `/data/vendor/mediadrm`.
     The rest is what the platform gives every DRM HAL.
   - No rule lets it use the TEE node, the QSEECom heap, the crypto engine
     node, the socket to `qseecomd`, the memory-buffer driver, the bitstream
     node or the codec service's file descriptors.
-  - Its service runs without the `drmrpc` and `system` groups
-    (`media/init.fp6.drm.rc`).
+  - Its service runs without the `drmrpc` and `system` groups.
+- `hal_drm_widevine` (`media/hal_drm_widevine.te`): the stock hardware-backed
+  library, for protected video only. Init enters it only by name.
+  - Granted besides the same: the TEE node (`fp6/tee_node.te`), the QSEECom
+    heap, the socket to `qseecomd`, the memory-buffer driver with two commands
+    (ask whether a buffer is exclusive, lend it), the bitstream node without
+    any command, the crypto engine node with its two mapping commands and the
+    codec service's file descriptors.
+  - Neverallows name every user of the heap, the driver, the bitstream node,
+    the crypto engine node and the socket.
+  - The composer opens the memory-buffer driver at its start and may send it no
+    command. The graphics allocator has no access to it, and nobody has any to
+    the driver's other VM nodes: the stock rules serve protected camera and
+    display buffers and a trusted VM, which nothing here uses.
+  - Not granted, unlike the stock policy: the vendor binder, wake locks and the
+    display service.
 
 ## Recovery
 

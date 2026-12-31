@@ -32,8 +32,9 @@ struct Platform {
 Platform DevicePlatform();
 
 // The Qualcomm codecs the store may offer this boot: the five hardware
-// encoders, plus the three non-secure hardware decoders when hardware video
-// decoding is for all video or for selected apps. If the mode, the target
+// encoders, plus the three clear hardware decoders when hardware video
+// decoding is for all video or for selected apps, or the three secure ones
+// when it is for protected video only. If the mode, the target
 // variant, the target specification the Qualcomm library reads or the decoder
 // node differ from what this boot expects, none, and *reason says why. Never
 // aborts. For selected apps, *callerChecked (if given) gets the three
@@ -41,6 +42,14 @@ Platform DevicePlatform();
 // allows. Empty in every other state.
 std::set<std::string> AllowedCodecs(const Platform& platform, std::string* reason,
                                     std::set<std::string>* callerChecked = nullptr);
+
+// Whether the secure decoders are there, for the Widevine service, which must
+// not promise hardware protection without them (media/init.fp6.drm.rc). "1" if
+// this boot is for protected video only and the store will offer them, "0" if it
+// will not. nullptr if there is nothing to say: in every other state, and once
+// the property is set.
+constexpr char kSecureDecodersProperty[] = "ro.vendor.diamaneos.secure_decoders";
+const char* SecureDecodersAnswer(const Platform& platform, bool filterInstalled);
 
 // What a store client does with a decoder, for the selected-apps check.
 enum class Use { kList, kInterface, kComponent };

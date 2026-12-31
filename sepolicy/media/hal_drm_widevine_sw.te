@@ -3,7 +3,9 @@
 # Widevine DRM HAL from Fairphone's stock package (vendor APEX
 # com.google.android.widevine, whose files carry their own labels,
 # hal_drm_widevine_exec for the service), with its built-in software
-# protection only (media/init.fp6.drm.rc).
+# protection only (media/init.fp6.drm.rc). This is the domain init gives the
+# program by itself. The hardware-backed one has to be named
+# (hal_drm_widevine.te).
 #
 # Written for this product, not imported. Nothing of the stock Qualcomm rule
 # set (generic/vendor/common/hal_drm_widevine.te) for the hardware-backed

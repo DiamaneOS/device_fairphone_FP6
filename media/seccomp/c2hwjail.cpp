@@ -18,9 +18,10 @@
 //   is not in place yet, checks the codec configuration (c2hwjail_check.cpp)
 //   and builds the real HIDL store around a filtering store
 //   (c2hwjail_store.cpp). That store offers the hardware encoders, the three
-//   non-secure hardware decoders when the user chose them, and nothing if the
-//   check fails or the filter could not be installed. When the user chose
-//   them for selected apps, the store checks each call's binder caller UID
+//   clear or the three secure hardware decoders when the user chose them, and
+//   nothing if the check fails or the filter could not be installed. When the
+//   user chose the clear ones
+//   for selected apps, the store checks each call's binder caller UID
 //   (set by the kernel) and offers the decoders only to the selected apps.
 //   The stock HIDL library calls the store on the binder thread of the
 //   incoming transaction (seen on the phone, 2026-11-15).
@@ -54,6 +55,7 @@
 #include <unordered_set>
 
 #include <C2Component.h>
+#include <android-base/properties.h>
 #include <hwbinder/IPCThreadState.h>
 #include <log/log.h>
 
@@ -96,6 +98,15 @@ void EnsureFilter() {
     });
 }
 
+// Tells init whether the secure decoders are there (media/init.fp6.drm.rc).
+void AnswerForWidevine() {
+    const char* answer = c2hwjail::SecureDecodersAnswer(c2hwjail::DevicePlatform(), gFilterInstalled);
+    if (answer != nullptr &&
+        !android::base::SetProperty(c2hwjail::kSecureDecodersProperty, answer)) {
+        ALOGE("cannot set %s to %s", c2hwjail::kSecureDecodersProperty, answer);
+    }
+}
+
 // The real definition in a library the service already loaded.
 void* RealSymbol(const char* library, const char* symbol) {
     void* handle = dlopen(library, RTLD_NOW | RTLD_NOLOAD);
@@ -118,6 +129,9 @@ namespace android {
 // The stock service calls this before it opens binder or loads the store.
 void SetUpMinijail(const std::string& base_policy_path, const std::string& additional_policy_path) {
     EnsureFilter();
+    // Now: the stock policy allows no new connection, and setting a property
+    // needs one.
+    AnswerForWidevine();
     // The real one aborts when it cannot read the base policy. That would
     // stop the service from registering, so DiamaneOS's filter stays alone.
     if (access(base_policy_path.c_str(), R_OK) != 0) {

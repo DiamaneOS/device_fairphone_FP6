@@ -19,21 +19,81 @@ service vendor.drm-clearkey-service /vendor/bin/hw/android.hardware.drm-service.
     override
 
 # Widevine, from Fairphone's stock package (vendor APEX
-# com.google.android.widevine, selected by the tools), with its built-in
-# software protection only: FORCE_LEVEL3_OEMCRYPTO=yes makes it keep its
-# built-in library, and the image has no liboemcrypto.so (media/media.mk).
+# com.google.android.widevine, selected by the tools). The same program has two
+# definitions, and only one runs at a time. The user's choice for hardware
+# video decoding decides (media/init.fp6.media.rc sets
+# ro.vendor.diamaneos.hw_video_decode at zygote-start).
+#
+# Neither names the interface it serves. servicemanager asks init to start the
+# service that declares an interface whenever a client asks for it before it is
+# registered, and init would then start that definition next to the other one.
+# Without the line only the actions below start them. init restarts the
+# software one if it exits.
+#
 # init reads /vendor/etc/init before the files inside APEXes and keeps the
-# first definition of a service, so this one is used and the package's, which
-# adds the drmrpc and system groups, is ignored (init logs the duplicate).
-# Without those groups the TEE node, qseecomd's socket and the trusted
-# application's file stay closed to it, as they are to its SELinux domain
-# (sepolicy/media/hal_drm_widevine_sw.te). The package's rc still creates
-# /data/vendor/mediadrm (0770 media mediadrm) once all APEXes are ready.
+# first definition of a service, so the first one here is used and the
+# package's, which adds the drmrpc and system groups, is ignored (init logs the
+# duplicate). The package's rc still creates /data/vendor/mediadrm (0770 media
+# mediadrm) once all APEXes are ready.
+
+# Every state but protected video only: built-in software protection.
+# FORCE_LEVEL3_OEMCRYPTO=yes makes the service keep its built-in library and
+# never open liboemcrypto.so. Without the drmrpc and system groups the TEE
+# node, qseecomd's socket and the trusted application's file stay closed to it,
+# as they are to its SELinux domain (sepolicy/media/hal_drm_widevine_sw.te),
+# the one this program gets unless a definition names another.
 service vendor.drm-widevine-hal /apex/com.google.android.widevine/bin/hw/android.hardware.drm-service.widevine
-    interface aidl android.hardware.drm.IDrmFactory/widevine
     class hal
+    disabled
     user media
     group media mediadrm
     setenv FORCE_LEVEL3_OEMCRYPTO yes
     ioprio rt 4
     task_profiles ProcessCapacityHigh
+
+# Protected video only (state 2): the stock hardware-backed library, in the
+# package's own groups. drmrpc is for the TEE node, the crypto engine node, the
+# bitstream node and qseecomd's socket. system is for the memory-buffer driver
+# and to read the Widevine trusted application from the firmware partition,
+# which is mounted for that user and group only (boot/fstab.qcom). SELinux lets
+# every vendor service read that label.
+#
+# oneshot: the trusted application writes to the phone's secure storage at each
+# start of this service. If it exits, init doesn't start it again, and the
+# software one takes over until the phone restarts (last action below).
+service vendor.drm-widevine-hal-l1 /apex/com.google.android.widevine/bin/hw/android.hardware.drm-service.widevine
+    class hal
+    disabled
+    seclabel u:r:hal_drm_widevine:s0
+    user media
+    group media mediadrm drmrpc system
+    ioprio rt 4
+    task_profiles ProcessCapacityHigh
+    oneshot
+
+on boot && property:ro.vendor.diamaneos.hw_video_decode=0
+    start vendor.drm-widevine-hal
+
+on boot && property:ro.vendor.diamaneos.hw_video_decode=1
+    start vendor.drm-widevine-hal
+
+on boot && property:ro.vendor.diamaneos.hw_video_decode=3
+    start vendor.drm-widevine-hal
+
+# State 2: Widevine must not promise hardware protection without the secure
+# decoders, and it doesn't check for them itself. The codec service answers
+# once it has checked its configuration (media/seccomp/c2hwjail.cpp): "1" if it
+# offers them, "0" if not. If it never answers, the last action does. A
+# read-only property keeps the first value, so one of the two services runs.
+# In every other state an answer starts nothing.
+on property:ro.vendor.diamaneos.secure_decoders=1 && property:ro.vendor.diamaneos.hw_video_decode=2
+    start vendor.drm-widevine-hal-l1
+
+on property:ro.vendor.diamaneos.secure_decoders=0 && property:ro.vendor.diamaneos.hw_video_decode=2
+    start vendor.drm-widevine-hal
+
+on property:sys.boot_completed=1 && property:ro.vendor.diamaneos.hw_video_decode=2
+    setprop ro.vendor.diamaneos.secure_decoders 0
+
+on property:init.svc.vendor.drm-widevine-hal-l1=stopped && property:ro.vendor.diamaneos.hw_video_decode=2
+    start vendor.drm-widevine-hal

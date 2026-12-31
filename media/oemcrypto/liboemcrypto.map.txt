@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Only the five functions that differ from the stock library (oemcrypto.cpp). */
+{
+  global:
+    _oecc01;
+    _oecc02;
+    _oecc09;
+    _oecc61;
+    _oecc62;
+  local:
+    *;
+};

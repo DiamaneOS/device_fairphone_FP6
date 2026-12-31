@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The DiamaneOS Project
+
+package {
+    default_applicable_licenses: ["fp6_device_license"],
+}
+
+// The library the hardware-backed Widevine service opens. It starts the
+// Widevine trusted application once and keeps it (see oemcrypto.cpp). The
+// stock library is installed as liboemcry_fp.so.
+cc_defaults {
+    name: "fp6_oemcrypto_defaults",
+    srcs: ["keep_loaded.cpp"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}
+
+cc_library_shared {
+    name: "liboemcrypto",
+    defaults: ["fp6_oemcrypto_defaults"],
+    vendor: true,
+    // Only for the FP6 product (media/media.mk). The vendor step builds its image
+    // tools for a generic one, before it creates the stock library's module.
+    enabled: select(soong_config_variable("fp6_media", "stock_oemcrypto"), {
+        true: true,
+        default: false,
+    }),
+    compile_multilib: "64",
+    srcs: ["oemcrypto.cpp"],
+    shared_libs: [
+        "liblog",
+        "liboemcry_fp",
+    ],
+    version_script: "liboemcrypto.map.txt",
+    // No cfi: it calls functions it finds with dlsym.
+    sanitize: {
+        integer_overflow: true,
+        misc_undefined: ["bounds"],
+    },
+}
+
+cc_test_host {
+    name: "fp6_oemcrypto_host_test",
+    defaults: ["fp6_oemcrypto_defaults"],
+    srcs: ["tests/keep_loaded_test.cpp"],
+}

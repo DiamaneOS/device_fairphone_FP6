@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# Widevine DRM HAL from Fairphone's stock package with the stock
+# hardware-backed library, which talks to the Widevine trusted application.
+# Only the second definition in media/init.fp6.drm.rc names this domain, and
+# it runs only while the user has chosen hardware decoding for protected
+# video. The program's own domain is hal_drm_widevine_sw, which has none of
+# this. Its grant on the TEE node is in fp6/tee_node.te.
+type hal_drm_widevine, domain;
+
+hal_server_domain(hal_drm_widevine, hal_drm)
+# No automatic transition: init enters it only by name (seclabel).
+domain_trans(init, hal_drm_widevine_exec, hal_drm_widevine)
+
+# Its certificates, licences and usage records (/data/vendor/mediadrm).
+allow hal_drm_widevine vendor_mediadrm_vendor_data_file:dir create_dir_perms;
+allow hal_drm_widevine vendor_mediadrm_vendor_data_file:file create_file_perms;
+
+# Buffers shared with the trusted application, as KeyMint's.
+allow hal_drm_widevine vendor_dmabuf_qseecom_heap_device:chr_file { open read ioctl };
+allowxperm hal_drm_widevine vendor_dmabuf_qseecom_heap_device:chr_file ioctl 0x4800;
+
+# qseecomd's socket, over which the library announces itself.
+allow hal_drm_widevine vendor_notify-topology_socket:sock_file write;
+allow hal_drm_widevine tee:unix_stream_socket connectto;
+
+# Protected video. A buffer of the codec service reaches the library as a file
+# descriptor, and the library lends it to the content-protection bitstream
+# domain through the memory-buffer driver and that domain's VM node
+# (boot/ueventd.rc). It sends the driver two commands: ask whether a buffer
+# belongs to this side alone (0x4d02), and lend it (0x4d03, which is also the
+# number for taking it back). Stock allows every command, also allocating
+# memory of another domain and fetching a buffer from one. The VM node only
+# names the domain and takes no command.
+allow hal_drm_widevine mediacodec:fd use;
+allow hal_drm_widevine vendor_membuf_dev:chr_file { open read ioctl };
+allowxperm hal_drm_widevine vendor_membuf_dev:chr_file ioctl { 0x4d02 0x4d03 };
+allow hal_drm_widevine vendor_vm_cp_bitstream_device:chr_file { open read };
+
+# The crypto engine decrypts from and into those buffers. The library maps each
+# one for the engine and unmaps it again. Those are the only two commands.
+allow hal_drm_widevine vendor_qce_device:chr_file { open read write ioctl };
+allowxperm hal_drm_widevine vendor_qce_device:chr_file ioctl { 0x870a 0x870b };
+
+# Its watchdog timer asks for a wake lock. The library works without one.
+dontaudit hal_drm_widevine hal_system_suspend_service:service_manager find;
+
+# It asks for the display configuration service and goes on without an answer.
+dontaudit hal_drm_widevine vendor_hal_vnddisplayconfig_service:service_manager find;
+
+# Only init enters it, and only when the user has chosen it.
+neverallow { domain -init } hal_drm_widevine:process transition;
+neverallow * hal_drm_widevine:process dyntransition;
+neverallow hal_drm_widevine { file_type fs_type -hal_drm_widevine_exec }:file entrypoint;
+
+# --- who may use what protected video needs, enforced by neverallow ---
+# The bitstream node: this service alone, which lends the secure decoders their
+# input buffers.
+neverallow {
+  domain
+  -hal_drm_widevine
+} vendor_vm_cp_bitstream_device:chr_file { open read write ioctl map append lock };
+neverallow hal_drm_widevine vendor_vm_cp_bitstream_device:chr_file { write ioctl map append lock };
+# The other VM nodes of the memory-buffer driver: nobody.
+neverallow domain {
+  vendor_vm_self_device
+  vendor_vm_trusted_device
+  vendor_vm_oem_device
+  vendor_vm_hlos_device
+  vendor_vm_cp_touch_device
+  vendor_vm_cp_pixel_device
+  vendor_vm_cp_non_pixel_device
+  vendor_vm_cp_camera_device
+  vendor_vm_cp_sec_display_device
+  vendor_vm_cp_spss_sp_device
+  vendor_vm_cp_camera_preview_device
+  vendor_vm_cp_spss_sp_shared_device
+  vendor_vm_cp_spss_hlos_shared_device
+  vendor_vm_cp_cdsp_device
+  vendor_vm_cp_app_device
+}:chr_file { open read write ioctl map append lock };
+# The memory-buffer driver: this service, with its two commands, and the
+# composer, which only opens it.
+neverallow {
+  domain
+  -hal_drm_widevine
+  -hal_graphics_composer_default
+} vendor_membuf_dev:chr_file { open read };
+neverallow { domain -hal_drm_widevine } vendor_membuf_dev:chr_file ioctl;
+neverallow domain vendor_membuf_dev:chr_file { write map append lock };
+neverallowxperm hal_drm_widevine vendor_membuf_dev:chr_file ioctl ~{ 0x4d02 0x4d03 };
+# The heap for buffers shared with trusted applications: the users of the TEE
+# node that need it.
+neverallow {
+  domain
+  -tee
+  -vendor_hal_keymint_qti
+  -vendor_hal_gatekeeper_qti
+  -hal_fingerprint_default
+  -hal_drm_widevine
+} vendor_dmabuf_qseecom_heap_device:chr_file { open read write ioctl map append lock };
+neverallow hal_drm_widevine vendor_dmabuf_qseecom_heap_device:chr_file { write map append lock };
+neverallowxperm hal_drm_widevine vendor_dmabuf_qseecom_heap_device:chr_file ioctl ~{ 0x4800 };
+# qseecomd's announcement socket.
+neverallow { domain -hal_drm_widevine } vendor_notify-topology_socket:sock_file write;
+# The crypto engine node: this service alone, with the two mapping commands.
+neverallow { domain -hal_drm_widevine } vendor_qce_device:chr_file { open read write ioctl map append lock };
+neverallow hal_drm_widevine vendor_qce_device:chr_file { map append lock };
+neverallowxperm hal_drm_widevine vendor_qce_device:chr_file ioctl ~{ 0x870a 0x870b };

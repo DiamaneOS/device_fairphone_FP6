@@ -36,21 +36,25 @@ service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-servi
     task_profiles ProcessCapacityHigh
 
 # Hardware video decoding (Settings > Security & privacy > Exploit protection,
-# media/media.mk describes the three choices). Settings stores the user's
+# media/media.mk describes the four choices). Settings stores the user's
 # choice in persist.diamaneos.hw_video_decode (only Settings may set it,
-# sepolicy/system-ext-private): "1" is all video, "3" selected apps, and
-# anything else, unset included, is never. It is applied once per boot, in
-# two steps, so every component sees one state for the whole boot.
+# sepolicy/system-ext-private): "1" is all video, "2" protected video only, "3"
+# selected apps, and anything else, unset included, is never. It is applied
+# once per boot, in two steps, so every component sees one state for the whole
+# boot.
 #
 # Step 1, zygote-start (the persistent properties are loaded at
 # post-fs-data): the state of this boot, ro.vendor.diamaneos.hw_video_decode.
 # Init runs the actions of one trigger in file order, and a read-only property
-# keeps the first value it is given: a stored "1" or "3" sets it, and the last
-# action's "0" stays only when neither did. These actions set nothing else:
+# keeps the first value it is given: a stored "1", "2" or "3" sets it, and the
+# last action's "0" stays only when none did. These actions set nothing else:
 # init picks every action of a trigger before it runs the first, so the last
 # one always runs and cannot tell what an earlier one set.
 on zygote-start && property:persist.diamaneos.hw_video_decode=1
     setprop ro.vendor.diamaneos.hw_video_decode 1
+
+on zygote-start && property:persist.diamaneos.hw_video_decode=2
+    setprop ro.vendor.diamaneos.hw_video_decode 2
 
 on zygote-start && property:persist.diamaneos.hw_video_decode=3
     setprop ro.vendor.diamaneos.hw_video_decode 3
@@ -58,7 +62,7 @@ on zygote-start && property:persist.diamaneos.hw_video_decode=3
 on zygote-start
     setprop ro.vendor.diamaneos.hw_video_decode 0
 
-# Step 2, early-boot: what each state needs. Exactly one of the three actions
+# Step 2, early-boot: what each state needs. Exactly one of the four actions
 # runs, because the state has one value by now. Selected apps ("3") needs the
 # same as all video ("1"): the codec service loads the decoders, and checks
 # each caller (media/seccomp/c2hwjail_store.cpp). system_server sets one
@@ -83,6 +87,13 @@ on early-boot && property:ro.vendor.diamaneos.hw_video_decode=0
 on early-boot && property:ro.vendor.diamaneos.hw_video_decode=1
     setprop ro.media.xml_variant.codecs _volcano_v1_hwdec
     setprop vendor.media.target_variant _volcano_v1_hwdec
+    wait /dev/video32
+    chown root mediacodec /dev/video32
+    chmod 0660 /dev/video32
+
+on early-boot && property:ro.vendor.diamaneos.hw_video_decode=2
+    setprop ro.media.xml_variant.codecs _volcano_v1_secdec
+    setprop vendor.media.target_variant _volcano_v1_secdec
     wait /dev/video32
     chown root mediacodec /dev/video32
     chmod 0660 /dev/video32

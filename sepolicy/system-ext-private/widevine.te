@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The DiamaneOS Project
+# Starting, stopping or changing the hardware-backed Widevine service by name. The
+# platform lets some domains do that with every service whose name has no label
+# of its own. This one reaches the TEE and writes to its secure storage, so
+# only init's triggers may start it, when the user has chosen it
+# (media/init.fp6.drm.rc).
+system_internal_prop(ctl_widevine_l1_prop)
+
+neverallow { domain -init } ctl_widevine_l1_prop:property_service set;

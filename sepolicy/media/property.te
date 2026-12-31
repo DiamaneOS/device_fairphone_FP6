@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The DiamaneOS Project
 # ro.vendor.diamaneos.hw_video_decode: hardware video decoding for this boot
-# ("0" never, "1" all video, "3" selected apps).
+# ("0" never, "1" all video, "2" protected video only, "3" selected apps).
 # media/init.fp6.media.rc sets it once, at zygote-start, from the user's
 # choice in Settings (persist.diamaneos.hw_video_decode,
 # sepolicy/system-ext-private/hw_video_decode.te), and its early-boot actions
-# trigger on it. The codec service reads it (its configuration check and the
-# Android 14 GraphicBuffer compat), Settings reads it to tell whether a
-# change still waits for a restart, and mediaserver reads it to leave the
-# hardware decoders out of the codec list of apps that may not use them. So
-# it is vendor restricted (platform domains may read it). Only init and
-# vendor_init set it.
+# and the Widevine start actions (media/init.fp6.drm.rc) trigger on it. The
+# codec service reads it (its configuration check and the Android 14
+# GraphicBuffer compat), Settings reads it to tell whether a change still waits
+# for a restart, and mediaserver reads it to leave the hardware decoders out of
+# the codec list of apps that may not use them. So it is vendor restricted
+# (platform domains may read it). Only init and vendor_init set it.
 vendor_restricted_prop(vendor_diamaneos_hw_video_decode_prop)
 get_prop(system_app, vendor_diamaneos_hw_video_decode_prop)
 get_prop(mediaserver, vendor_diamaneos_hw_video_decode_prop)
@@ -20,3 +20,18 @@ neverallow {
   -init
   -vendor_init
 } vendor_diamaneos_hw_video_decode_prop:property_service set;
+
+# ro.vendor.diamaneos.secure_decoders: whether the codec service offers the
+# secure decoders this boot, only set while hw_video_decode is "2". The codec
+# service sets it (media/seccomp/c2hwjail.cpp), or init if it never does, and
+# init starts the hardware-backed Widevine service only on "1"
+# (media/init.fp6.drm.rc). Nobody else may set it: with a false "1" Widevine
+# would promise hardware protection without the decoders.
+vendor_internal_prop(vendor_diamaneos_secure_decoders_prop)
+
+neverallow {
+  domain
+  -init
+  -vendor_init
+  -mediacodec
+} vendor_diamaneos_secure_decoders_prop:property_service set;

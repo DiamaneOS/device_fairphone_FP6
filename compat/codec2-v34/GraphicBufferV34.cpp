@@ -23,14 +23,15 @@
 // accessors (the Android 14 offsets checked below), initCheck, the
 // AHardwareBuffer pointer casts and RefBase.
 // - No hardware decoder this boot (ro.vendor.diamaneos.hw_video_decode is
-//   neither "1" nor "3"): the encoders write to linear buffers and never use
+//   not "1", "2" or "3"): the encoders write to linear buffers and never use
 //   that pool, so the constructors fail closed: the object holds no buffer
 //   and reports NO_INIT. Every caller in C2BqBuffer.cpp checks initCheck() (or the
 //   requestBuffer result built from it) and returns an error, so a client
 //   that attaches a Surface to a hardware codec gets an error.
-// - Hardware decoders this boot ("1" for all video, "3" for selected apps):
-//   the decoders render into the app's Surface through that pool. The handle constructor accepts only
-//   CLONE_HANDLE, the one method the library passes: it imports a clone of
+// - Hardware decoders this boot ("1" for all video, "2" for protected video
+//   only, "3" for selected apps): the decoders render into the app's Surface
+//   through that pool. The handle constructor accepts only CLONE_HANDLE, the
+//   one method the library passes: it imports a clone of
 //   the producer's handle with the Android 17 mapper (which validates it
 //   against the description) and the destructor frees that clone, as
 //   Android 14's free_handle did. Everything stays within the 256 bytes.
@@ -284,7 +285,7 @@ bool surfaceOutputAllowed() {
     static const bool allowed = [] {
         const std::string state =
                 android::base::GetProperty("ro.vendor.diamaneos.hw_video_decode", "");
-        return state == "1" || state == "3";
+        return state == "1" || state == "2" || state == "3";
     }();
     return allowed;
 }

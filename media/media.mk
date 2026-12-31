@@ -16,18 +16,27 @@
 #   service creates them only for the app UIDs the user selected in Settings
 #   (media/seccomp/c2hwjail_store.cpp). Every other app, and video played
 #   through mediaserver (MediaPlayer, thumbnails), stays in software.
+# - protected video only: the secure H.264, HEVC and VP9 decoders for every
+#   app, and Widevine with the stock hardware-backed library (L1,
+#   media/init.fp6.drm.rc). Ordinary video stays in software. They read only
+#   protected buffers, but any app can open a DRM session and fill them.
+#   Widevine's trusted app writes to the secure storage each time it starts
+#   and while it is used (media/oemcrypto keeps the starts few).
 # media/init.fp6.media.rc applies the choice before the codec service and the
 # media framework start.
 #
 # The codec service, its plugins and the Iris firmware (vpu20_2v.mbn) are
 # stock (vendor/fairphone/FP6, manifest.xml declares the service's HIDL
-# IComponentStore/default). The tools renderer derives two pinned
+# IComponentStore/default). The tools renderer derives three pinned
 # configurations from the stock codec list and target specification:
 # - _volcano_v1 (never): the target specification names the five encoders and
 #   no decoder ("codecs-available"), and the codec list has no decoder section,
 #   so MediaCodec cannot pick a hardware decoder even if the service listed one.
 # - _volcano_v1_hwdec (all video and selected apps): the same plus the three
 #   clear decoders, in both files.
+# - _volcano_v1_secdec (protected video only): the encoders and the three secure
+#   decoders, in both files. The codec list marks these as requiring secure
+#   playback, so MediaCodec does not pick them for ordinary video.
 # The decoder node /dev/video32 is root-only when the choice is never
 # (boot/ueventd.rc, media/init.fp6.media.rc), and only the codec service may
 # open the two codec nodes (sepolicy/media).
@@ -45,15 +54,35 @@ PRODUCT_COPY_FILES += \
 # DRM HALs (android.hardware.drm). ClearKey is built from the platform source.
 # media/init.fp6.drm.rc runs it without the group that owns the TEE node.
 # Widevine is Fairphone's stock package, which the generated vendor tree
-# installs (vendor/fairphone/FP6), with its built-in software protection
-# only: the same rc file defines its service, and
-# sepolicy/media/hal_drm_widevine_sw.te is its domain.
-# L1 is left out (no liboemcrypto.so, no secure decoders): the FP6's TEE refuses it with a custom key.
+# installs (vendor/fairphone/FP6) with the stock hardware-backed library
+# (liboemcry_fp.so there). The same rc file defines its service twice: with that
+# library for protected video only, and with the service's built-in software
+# protection in every other state. sepolicy/media/hal_drm_widevine.te and
+# hal_drm_widevine_sw.te are the two domains. The service opens
+# liboemcrypto.so (media/oemcrypto), which stands in front of the stock library
+# and starts the Widevine trusted app once instead of at every use.
+$(call soong_config_set_bool,fp6_media,stock_oemcrypto,true)
 PRODUCT_PACKAGES += \
-    android.hardware.drm-service.clearkey
+    android.hardware.drm-service.clearkey \
+    liboemcrypto
 
 PRODUCT_COPY_FILES += \
     device/fairphone/FP6/media/init.fp6.drm.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.fp6.drm.rc
+
+# The Widevine package may load a library from /vendor/lib64 only if the
+# vendor linker configuration offers it by name.
+PRODUCT_VENDOR_LINKER_CONFIG_FRAGMENTS += \
+    device/fairphone/FP6/media/linker.config.widevine.json
+
+# Settings of the library. As in stock, keys are provisioned with the device's
+# certificate chain, and the library maps the video buffers for the crypto
+# engine through /dev/qce. Without that the trusted app cannot write into
+# protected memory, so there is no picture. Unlike in stock, only the trusted
+# app drives the engine (enable_hlos_data_path), the kernel's driver only maps.
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.wv.oemcrypto.debug.enable_prov40=true \
+    vendor.wv.oemcrypto.debug.enable_ce_smmu=true \
+    vendor.wv.oemcrypto.debug.enable_hlos_data_path=false
 
 # Android 14 ABI compat libraries for the stock Codec2 framework libraries
 # (see compat/codec2-v34). The tools renderer renames one dependency of

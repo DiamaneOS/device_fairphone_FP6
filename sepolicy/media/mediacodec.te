@@ -21,14 +21,13 @@
 # Reduced from the pinned Qualcomm generic/vendor/common/mediacodec.te,
 # qva/vendor/common/mediacodec.te and qva/vendor/volcano/mediacodec.te and the
 # stock compiled policy, bound to this domain and to what the encoder path of
-# the selected closure uses.
+# the selected closure and the decoders use.
 #
 # Not granted (stock grants them for components this product does not install,
 # for decoders or for optional features): the Codec2 audio service
 # (audio_device, the audio HAL, the DSP manager), Wi-Fi display, VPP, hexlp,
-# qconfig, the capability config store, secure video (VM content-protection
-# bitstream and membuf nodes), FastRPC (vendor_qdsp_device), the performance
-# HAL (the perf library property ro.vendor.extension_library is not set), the
+# qconfig, the capability config store, FastRPC (vendor_qdsp_device), the
+# performance HAL (the perf library property ro.vendor.extension_library is not set), the
 # composer's IDisplayConfig (see below), /data/vendor/media (dumps), and the
 # Qualcomm system DMA-BUF heap (vendor_dmabuf_system_heap_device): the
 # selected libraries allocate only from the AOSP system heaps
@@ -93,6 +92,15 @@ get_prop(mediacodec, vendor_diamaneos_hw_video_decode_prop)
 # hw_video_decode.te): in selected-apps mode libc2hwjail_avservices creates a
 # hardware decoder only for a binder caller whose UID property is "1".
 get_prop(mediacodec, diamaneos_hw_video_decode_app_prop)
+
+# Protected video: stock also lets this service lend buffers to the
+# content-protection bitstream domain (/dev/membuf and that domain's VM node).
+# Only a secure encoder does that, and none is offered here. The secure
+# decoders get their input buffers from the Widevine service, which lends them
+# (hal_drm_widevine.te).
+
+# Its answer to init whether the secure decoders are there (property.te).
+set_prop(mediacodec, vendor_diamaneos_secure_decoders_prop)
 
 # Only the codec service may use the codec nodes. ueventd (create, setattr),
 # init and vendor_init (setattr, for the decoder node's owner and mode) keep

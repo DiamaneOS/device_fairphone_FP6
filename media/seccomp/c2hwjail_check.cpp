@@ -42,8 +42,9 @@ namespace c2hwjail {
 namespace {
 
 // Set once per boot by media/init.fp6.media.rc from the user's choice in
-// Settings: "0" no hardware decoder, "1" hardware decoders for all video, "3"
-// hardware decoders for the apps the user selected.
+// Settings: "0" no hardware decoder, "1" hardware decoders for all video, "2"
+// the secure ones for protected video only, "3" hardware decoders for the apps
+// the user selected.
 constexpr char kModeProperty[] = "ro.vendor.diamaneos.hw_video_decode";
 // One per selected app UID, "1" while selected (MayUseDecoders).
 constexpr char kAppPropertyPrefix[] = "diamaneos.hw_video_decode.uid.";
@@ -52,6 +53,7 @@ constexpr char kAppPropertyPrefix[] = "diamaneos.hw_video_decode.uid.";
 constexpr char kVariantProperty[] = "vendor.media.target_variant";
 constexpr char kEncodersOnlyVariant[] = "_volcano_v1";
 constexpr char kDecodersVariant[] = "_volcano_v1_hwdec";
+constexpr char kSecureDecodersVariant[] = "_volcano_v1_secdec";
 // msm_vidc registers the Iris decoder at minor 32 (boot/ueventd.rc).
 constexpr char kDecoderNode[] = "/dev/video32";
 // The target specifications are a few kilobytes.
@@ -62,11 +64,17 @@ constexpr const char* kEncoders[] = {
         "c2.qti.avc.encoder",      "c2.qti.hevc.encoder", "c2.qti.hevc.encoder.cq",
         "c2.qti.hevc.encoder.hdr", "c2.qti.heic.encoder",
 };
-// No secure (DRM) and no low-latency variant.
+// The clear decoders. No low-latency variant.
 constexpr const char* kDecoders[] = {
         "c2.qti.avc.decoder",
         "c2.qti.hevc.decoder",
         "c2.qti.vp9.decoder",
+};
+// The decoders for protected (DRM) video.
+constexpr const char* kSecureDecoders[] = {
+        "c2.qti.avc.decoder.secure",
+        "c2.qti.hevc.decoder.secure",
+        "c2.qti.vp9.decoder.secure",
 };
 
 // Adds the names of a codec list. A missing list counts as empty.
@@ -109,15 +117,18 @@ std::set<std::string> AllowedCodecs(const Platform& platform, std::string* reaso
         callerChecked->clear();
     }
     const std::string mode = platform.getProperty(kModeProperty);
-    if (!mode.empty() && mode != "0" && mode != "1" && mode != "3") {
+    if (!mode.empty() && mode != "0" && mode != "1" && mode != "2" && mode != "3") {
         *reason = std::string(kModeProperty) + " is \"" + mode + "\"";
         return {};
     }
     // Unset counts as "0": the rc always sets the state, so without one no
     // decoder is offered. "3" sets up the boot as "1" does.
-    const bool decoders = mode == "1" || mode == "3";
+    const bool clearDecoders = mode == "1" || mode == "3";
+    const bool secureDecoders = mode == "2";
     const bool selectedApps = mode == "3";
-    const std::string expected = decoders ? kDecodersVariant : kEncodersOnlyVariant;
+    const std::string expected = clearDecoders    ? kDecodersVariant
+                                 : secureDecoders ? kSecureDecodersVariant
+                                                  : kEncodersOnlyVariant;
     const std::string variant = platform.getProperty(kVariantProperty);
     if (variant != expected) {
         *reason = std::string(kVariantProperty) + " is \"" + variant + "\", expected \"" + expected +
@@ -164,8 +175,11 @@ std::set<std::string> AllowedCodecs(const Platform& platform, std::string* reaso
         return {};
     }
     std::set<std::string> allowed(std::begin(kEncoders), std::end(kEncoders));
-    if (decoders) {
+    if (clearDecoders) {
         allowed.insert(std::begin(kDecoders), std::end(kDecoders));
+    }
+    if (secureDecoders) {
+        allowed.insert(std::begin(kSecureDecoders), std::end(kSecureDecoders));
     }
     if (listed != allowed) {
         *reason = path + " lists " + std::to_string(listed.size()) + " codecs, not the " +
@@ -183,8 +197,9 @@ std::set<std::string> AllowedCodecs(const Platform& platform, std::string* reaso
         return {};
     }
     if (error == 0) {
-        const gid_t group = decoders ? AID_MEDIA_CODEC : AID_ROOT;
-        const mode_t access = decoders ? 0660 : 0600;
+        const bool open = clearDecoders || secureDecoders;
+        const gid_t group = open ? AID_MEDIA_CODEC : AID_ROOT;
+        const mode_t access = open ? 0660 : 0600;
         if (!S_ISCHR(node.st_mode) || node.st_uid != AID_ROOT || node.st_gid != group ||
             (node.st_mode & 07777) != access) {
             char found[160];
@@ -199,10 +214,20 @@ std::set<std::string> AllowedCodecs(const Platform& platform, std::string* reaso
     if (selectedApps && callerChecked != nullptr) {
         callerChecked->insert(std::begin(kDecoders), std::end(kDecoders));
     }
-    *reason = selectedApps ? "hardware encoders, and decoders for selected apps"
-              : decoders   ? "hardware encoders and decoders"
-                           : "hardware encoders only";
+    *reason = selectedApps     ? "hardware encoders, and decoders for selected apps"
+              : clearDecoders  ? "hardware encoders and decoders"
+              : secureDecoders ? "hardware encoders and secure decoders"
+                               : "hardware encoders only";
     return allowed;
+}
+
+const char* SecureDecodersAnswer(const Platform& platform, bool filterInstalled) {
+    if (platform.getProperty(kModeProperty) != "2" ||
+        !platform.getProperty(kSecureDecodersProperty).empty()) {
+        return nullptr;
+    }
+    std::string reason;
+    return filterInstalled && !AllowedCodecs(platform, &reason).empty() ? "1" : "0";
 }
 
 bool MayUseDecoders(uid_t uid, Use use, const Platform& platform) {

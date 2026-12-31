@@ -91,7 +91,7 @@
       "source": "generic/vendor/common/hal_graphics_composer_default.te",
       "source_sha256": "911feedb31dfdc67f3e0ddc61d2cbea849504da6d744a95537a9e7d4e51b2a03",
       "path": "vendor-common/hal_graphics_composer_default.te",
-      "sha256": "eda6202a842a69a5187b60b1cdf2e8bd95098732ff5fd1edac5212d853c50082"
+      "sha256": "9c668b963a44d738a65aa40bf5120c35011cb39590bd8283f1f5a2388649c6f6"
     },
     {
       "project": "qualcomm-sepolicy-vendor",
@@ -403,7 +403,7 @@
       "source": "generic/vendor/volcano/hal_graphics_allocator_default.te",
       "source_sha256": "2efe8a47b547abf8497e1799aa8aad994b221cb98e8a2520f5a6ab0fd04150cc",
       "path": "vendor-volcano/hal_graphics_allocator_default.te",
-      "sha256": "2efe8a47b547abf8497e1799aa8aad994b221cb98e8a2520f5a6ab0fd04150cc"
+      "sha256": "eeb38e19d3be0a11799e55f3a8fe417de3ec99dc53b7a0cd4981e50f9c2db9fe"
     },
     {
       "project": "qualcomm-sepolicy-vendor",
@@ -979,7 +979,7 @@
       "source": "generic/private/property_contexts",
       "source_sha256": "be8f1623c027264299137373a9567c515a720ed03b2b2a67be031c6be95109b2",
       "path": "system-ext-private/property_contexts",
-      "sha256": "165e9e7726db8e450c60ab9a11d25c257e34e75c311dd401c109f8dff47b17c0"
+      "sha256": "546167dd3a465df1d2a80b86c1babd5443ffb28bbd2c31a29fa9da18101bc64a"
     },
     {
       "project": "qualcomm-sepolicy",

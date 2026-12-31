@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The DiamaneOS Project
 # Hardware video decoding for this boot (property.te, media/init.fp6.media.rc).
-ro.vendor.diamaneos.hw_video_decode u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 exact enum 0 1 3
+ro.vendor.diamaneos.hw_video_decode u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3
+# Whether the codec service offers the secure decoders this boot (property.te).
+ro.vendor.diamaneos.secure_decoders u:object_r:vendor_diamaneos_secure_decoders_prop:s0 exact enum 0 1

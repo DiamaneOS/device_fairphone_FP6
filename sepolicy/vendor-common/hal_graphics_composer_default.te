@@ -71,11 +71,10 @@ allow hal_graphics_composer_default vendor_dmabuf_system_heap_device:chr_file r_
 # whitelist the ioctl cmd that can be sent from hal_graphics_composer_default
 allowxperm hal_graphics_composer_default vendor_dmabuf_system_heap_device:chr_file ioctl DMA_HEAP_IOCTL_ALLOC;
 
-# Allow hal_graphics_composer_default to open/read vendor_membuf and vendor_vm_trusted device
-allow hal_graphics_composer_default vendor_membuf_dev:chr_file r_file_perms;
-allow hal_graphics_composer_default vendor_vm_trusted_device:chr_file r_file_perms;
-allow hal_graphics_composer_default vendor_vm_cp_pixel_device:chr_file r_file_perms;
-allow hal_graphics_composer_default vendor_vm_hlos_device:chr_file r_file_perms;
+# DiamaneOS: the composer opens the memory-buffer driver at its start and sends
+# it a command only to share panel data with a trusted VM, which nothing here
+# uses. So no command and none of the VM nodes (media/hal_drm_widevine.te).
+allow hal_graphics_composer_default vendor_membuf_dev:chr_file { open read };
 
 # Access /sys/devices/virtual/graphics/fb0
 # DiamaneOS: not the SoC serial number (fp6/soc_serial.te).
